@@ -15,6 +15,8 @@ Helps AI coding agents write better NestJS code. Inspired by [Laravel Boost](htt
 
 `nest-boost update` refreshes these after dependency upgrades. To replace a built-in, add a file with the same path under `.ai/guidelines/` or `.ai/skills/`.
 
+Supports NestJS 10, 11 and 12.
+
 ## Development
 
 Requires Node 20.12+ and pnpm.
@@ -28,3 +30,7 @@ pnpm typecheck
 ```
 
 The project brief is in [CLAUDE.md](CLAUDE.md), design decisions in [docs/decisions](docs/decisions).
+
+## License
+
+[MIT](LICENSE)

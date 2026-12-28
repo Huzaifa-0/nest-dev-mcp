@@ -2,6 +2,79 @@
 
 exports[`generates the Claude Code files 1`] = `
 {
+  ".claude/skills/nestjs-guards/SKILL.md": "---
+name: nestjs-guards
+description: Write or fix NestJS guards, role checks and route metadata. Use when protecting routes, adding a custom decorator that a guard reads, registering a global guard, or replacing one in tests.
+metadata:
+  package: '@nestjs/core'
+  versionRange: '^10.0.0 || ^11.0.0 || ^12.0.0'
+---
+
+# Guards
+
+If the project has \`@nestjs/authorization\`, use its policies instead of a hand-written roles guard.
+
+## A roles guard
+
+\`\`\`ts
+// src/auth/roles.decorator.ts
+import { Reflector } from '@nestjs/core';
+
+export const Roles = Reflector.createDecorator<string[]>();
+\`\`\`
+
+\`\`\`ts
+// src/auth/roles.guard.ts
+import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import { Roles } from './roles.decorator';
+
+@Injectable()
+export class RolesGuard implements CanActivate {
+  constructor(private readonly reflector: Reflector) {}
+
+  canActivate(context: ExecutionContext): boolean {
+    // The handler wins over the class.
+    const required = this.reflector.getAllAndOverride(Roles, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
+    if (!required) return true;
+
+    const { user } = context.switchToHttp().getRequest<{ user?: { roles: string[] } }>();
+    return required.some((role) => user?.roles.includes(role));
+  }
+}
+\`\`\`
+
+Use it as \`@Roles(['admin'])\` on a handler or controller. Returning \`false\` answers 403. Throw \`UnauthorizedException\` for 401.
+
+## Registering globally
+
+\`\`\`ts
+// src/auth/auth.module.ts
+import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
+import { RolesGuard } from './roles.guard';
+
+@Module({
+  providers: [RolesGuard, { provide: APP_GUARD, useExisting: RolesGuard }],
+})
+export class AuthModule {}
+\`\`\`
+
+- \`APP_GUARD\` guards can inject dependencies. Those passed to \`app.useGlobalGuards(new RolesGuard())\` cannot.
+- \`useExisting\` lets tests replace the guard with \`.overrideProvider(RolesGuard)\`. With \`useClass\` that has no effect.
+- Order: global guards, then controller, then handler. Several \`APP_GUARD\`s run in registration order, so register authentication before roles.
+
+## Common mistakes
+
+- Reading only \`context.getHandler()\` ignores metadata set on the controller. For a security check, that leaves routes open.
+- Guards run before pipes, so \`request.body\` is not validated or transformed yet.
+- \`switchToHttp()\` is wrong for GraphQL, WebSockets and microservices. Check \`context.getType()\` when a guard serves more than HTTP.
+
+<!-- nest-boost:managed sha256=7294346ce24ef82ac1249b9a84ddfd1e2d93359a8bf2273ab4ac74bb2f50a5ae -->
+",
   ".claude/skills/nestjs-testing/SKILL.md": "---
 name: nestjs-testing
 description: Write or fix unit and e2e tests for NestJS controllers, providers and modules using @nestjs/testing. Use when adding tests, mocking injected providers, or debugging dependency resolution errors in a testing module.
@@ -33,6 +106,8 @@ const service = moduleRef.get(CatsService);
 - Use \`moduleRef.get()\` for singletons and \`await moduleRef.resolve()\` for request-scoped or transient providers.
 - \`Nest can't resolve dependencies of X (?)\` means the token at the \`?\` is missing from the testing module. Provide it, or import the module that exports it.
 
+- For a class with many dependencies, \`.useMocker((token) => ...)\` before \`.compile()\` supplies a mock for each missing one.
+
 ## E2E tests
 
 Import the real module and override only external boundaries:
@@ -51,7 +126,13 @@ await app.init();
 - Always \`await app.close()\` in \`afterAll\`, otherwise open handles keep the test runner alive.
 - With the Fastify adapter, also \`await app.getHttpAdapter().getInstance().ready()\` after \`init()\`.
 
-<!-- nest-boost:managed sha256=68649ff017cf97b95d0559e57b8910dae2eb8898d4269ddf7b82a7951c60eca9 -->
+## Replacing enhancers
+
+- A guard bound with \`@UseGuards(AuthGuard)\`: \`.overrideGuard(AuthGuard).useValue({ canActivate: () => true })\`.
+- A global guard: it must be registered as \`{ provide: APP_GUARD, useExisting: AuthGuard }\` with \`AuthGuard\` also in \`providers\`. Then \`.overrideProvider(AuthGuard)\` works. With \`useClass\`, the override has no effect.
+- Keep at least one e2e test with the real guard, so a route left open by mistake is noticed.
+
+<!-- nest-boost:managed sha256=808110418bad872e066a56dcede12961ea6bd05221e9cc517a42d55b32989b78 -->
 ",
   ".mcp.json": "{
   "mcpServers": {
@@ -78,6 +159,9 @@ await app.init();
 - Keep the default singleton scope unless a provider needs per-request state. Request scope propagates to everything that injects it.
 - In ESM projects (\`"type": "module"\`), relative imports need the emitted extension: \`./cats.service.js\`, even from a \`.ts\` file.
 - Treat \`forwardRef()\` as a last resort; extract the shared provider into its own module first.
+
+- Express 5 is the default. Wildcards in routes and middleware need a name: \`files/*splat\`, not \`files/*\`. Use \`{*splat}\` to also match the bare prefix.
+- Express 5 does not parse nested query strings such as \`?min[total]=10\`. If the app needs them, call \`app.set('query parser', 'extended')\`.
 </nest-boost-guidelines>
 ",
   "nest-boost.json": "{

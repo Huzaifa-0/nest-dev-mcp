@@ -1,0 +1,91 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`generates the Claude Code files 1`] = `
+{
+  ".claude/skills/nestjs-testing/SKILL.md": "---
+name: nestjs-testing
+description: Write or fix unit and e2e tests for NestJS controllers, providers and modules using @nestjs/testing. Use when adding tests, mocking injected providers, or debugging dependency resolution errors in a testing module.
+metadata:
+  package: '@nestjs/testing'
+  versionRange: '^10.0.0 || ^11.0.0'
+---
+
+# Testing NestJS code
+
+## Unit tests
+
+Build the smallest module that contains the class under test and replace its dependencies by token:
+
+\`\`\`ts
+const moduleRef = await Test.createTestingModule({
+  providers: [CatsService, { provide: CatsRepository, useValue: { findOne: jest.fn() } }],
+}).compile();
+
+const service = moduleRef.get(CatsService);
+\`\`\`
+
+- Use \`moduleRef.get()\` for singletons and \`await moduleRef.resolve()\` for request-scoped or transient providers.
+- \`Nest can't resolve dependencies of X (?)\` means the token at the \`?\` is missing from the testing module. Provide it, or import the module that exports it.
+
+## E2E tests
+
+Import the real module and override only external boundaries:
+
+\`\`\`ts
+const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+  .overrideProvider(MailService)
+  .useValue({ send: jest.fn() })
+  .compile();
+
+const app = moduleRef.createNestApplication();
+await app.init();
+\`\`\`
+
+- Apply the same global pipes, filters and interceptors as \`main.ts\`; the testing module does not run it.
+- Always \`await app.close()\` in \`afterAll\`, otherwise open handles keep the test runner alive.
+- With the Fastify adapter, also \`await app.getHttpAdapter().getInstance().ready()\` after \`init()\`.
+
+<!-- nest-boost:managed sha256=ca45ed9ae9bd908a79db1af7640fdaac1a00654adc09e745714ed6db47ca36a6 -->
+",
+  ".mcp.json": "{
+  "mcpServers": {
+    "nest-boost": {
+      "command": "node",
+      "args": [
+        "node_modules/@nest-boost/cli/dist/index.js",
+        "mcp"
+      ]
+    }
+  }
+}
+",
+  "CLAUDE.md": "<nest-boost-guidelines>
+## NestJS
+
+- Organise code by feature module. A module exports only the providers other modules need.
+- Keep controllers thin: they map HTTP to service calls. Business logic lives in providers.
+- Use constructor injection. Do not instantiate providers with \`new\` in application code.
+- Import the module that exports a provider; do not list the same provider in several modules, which creates separate instances.
+- Throw the built-in HTTP exceptions (\`NotFoundException\`, \`BadRequestException\`, ...) at the HTTP layer.
+- Parse and validate route input with pipes (\`ParseIntPipe\`, \`ValidationPipe\`), not by hand in handlers.
+- Use guards for authorization, interceptors for cross-cutting response behaviour, and filters for error mapping.
+- Keep the default singleton scope unless a provider needs per-request state. Request scope propagates to everything that injects it.
+- Treat \`forwardRef()\` as a last resort; extract the shared provider into its own module first.
+</nest-boost-guidelines>
+",
+  "nest-boost.json": "{
+  "agents": [
+    "claude-code"
+  ],
+  "guidelines": true,
+  "skills": true,
+  "rules": true,
+  "mcp": {
+    "entry": "src/app.module.ts",
+    "exportName": "AppModule",
+    "sideEffects": "safe"
+  }
+}
+",
+}
+`;

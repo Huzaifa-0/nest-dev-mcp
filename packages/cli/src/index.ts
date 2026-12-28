@@ -1,0 +1,40 @@
+#!/usr/bin/env node
+import { parseArgs } from 'node:util';
+import { install, update } from './install.js';
+
+const HELP = `Usage: nest-boost <command>
+
+  install [--yes]   Choose agents and features, then write their files
+  update            Refresh generated files from nest-boost.json
+`;
+
+async function main(): Promise<void> {
+  const { positionals, values } = parseArgs({
+    allowPositionals: true,
+    options: {
+      yes: { type: 'boolean', short: 'y', default: false },
+      help: { type: 'boolean', short: 'h', default: false },
+    },
+  });
+  const [command] = positionals;
+  if (values.help || !command) {
+    console.log(HELP);
+    return;
+  }
+
+  const root = process.cwd();
+  let result;
+  if (command === 'install') result = await install(root, { yes: values.yes });
+  else if (command === 'update') result = update(root);
+  else if (command === 'mcp') throw new Error('The MCP server is not implemented yet.');
+  else throw new Error(`Unknown command "${command}"\n\n${HELP}`);
+
+  for (const file of result.changed) console.log(`updated ${file}`);
+  if (result.changed.length === 0) console.log('Already up to date.');
+  for (const warning of result.warnings) console.warn(`warning: ${warning}`);
+}
+
+main().catch((error: unknown) => {
+  console.error(`nest-boost: ${error instanceof Error ? error.message : String(error)}`);
+  process.exitCode = 1;
+});

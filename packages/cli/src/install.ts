@@ -1,0 +1,92 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import * as p from '@clack/prompts';
+import { agents } from '@nest-boost/agents';
+import { type Config, configSchema, loadConfig } from '@nest-boost/core';
+import { sync, type SyncResult } from './sync.js';
+
+const DEFAULT_MCP = {
+  entry: 'src/app.module.ts',
+  exportName: 'AppModule',
+  sideEffects: 'safe',
+} as const;
+
+function defaultConfig(root: string): Config {
+  const detected = agents.filter((a) => a.detect(root));
+  return configSchema.parse({
+    agents: (detected.length > 0 ? detected : agents).map((a) => a.id),
+    mcp: DEFAULT_MCP,
+  });
+}
+
+async function ask<T>(prompt: Promise<T>): Promise<Exclude<T, symbol>> {
+  const answer = await prompt;
+  if (p.isCancel(answer)) {
+    p.cancel('Nothing was changed.');
+    process.exit(130);
+  }
+  return answer as Exclude<T, symbol>;
+}
+
+async function promptConfig(root: string, initial: Config): Promise<Config> {
+  const agentIds = await ask(
+    p.multiselect({
+      message: 'Which agents do you use?',
+      options: agents.map((a) => ({ value: a.id, label: a.displayName })),
+      initialValues: initial.agents,
+    }),
+  );
+  const features = await ask(
+    p.multiselect({
+      message: 'What should nest-boost manage?',
+      options: [
+        { value: 'guidelines', label: 'Guidelines' },
+        { value: 'skills', label: 'Skills' },
+        { value: 'mcp', label: 'MCP server' },
+      ],
+      initialValues: ['guidelines', 'skills', 'mcp'].filter((f) => Boolean(initial[f])),
+    }),
+  );
+
+  const { mcp, ...rest } = initial;
+  const config: Config = {
+    ...rest,
+    agents: agentIds,
+    guidelines: features.includes('guidelines'),
+    skills: features.includes('skills'),
+  };
+  if (features.includes('mcp')) {
+    const current = mcp ?? DEFAULT_MCP;
+    const entry = await ask(
+      p.text({
+        message: 'Where is your root module?',
+        initialValue: current.entry,
+        validate: (v) => (v && existsSync(join(root, v)) ? undefined : 'File not found'),
+      }),
+    );
+    config.mcp = { ...current, entry };
+  }
+  return config;
+}
+
+export async function install(root: string, options: { yes: boolean }): Promise<SyncResult> {
+  if (!existsSync(join(root, 'package.json'))) {
+    throw new Error('No package.json here. Run nest-boost from your project root.');
+  }
+  const initial = loadConfig(root) ?? defaultConfig(root);
+  if (!options.yes && !process.stdin.isTTY) {
+    throw new Error('Not an interactive terminal. Pass --yes to accept the defaults.');
+  }
+  const config = options.yes ? initial : await promptConfig(root, initial);
+  const result = sync(root, config, { writeConfig: true });
+  if (config.mcp && !existsSync(join(root, config.mcp.entry))) {
+    result.warnings.push(`${config.mcp.entry} does not exist. Set mcp.entry in nest-boost.json.`);
+  }
+  return result;
+}
+
+export function update(root: string): SyncResult {
+  const config = loadConfig(root);
+  if (!config) throw new Error('No nest-boost.json here. Run `nest-boost install` first.');
+  return sync(root, config);
+}

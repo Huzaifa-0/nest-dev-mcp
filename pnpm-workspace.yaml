@@ -1,6 +1,8 @@
 packages:
   - packages/*
   - examples/*
-# esbuild ships its binary as an optional dependency; its postinstall is not needed.
+  - packages/mcp/test/fixtures/*
+# Not needed: esbuild ships its binary as an optional dependency, Nest 10 only prints a banner.
 allowBuilds:
   esbuild: false
+  '@nestjs/core': false

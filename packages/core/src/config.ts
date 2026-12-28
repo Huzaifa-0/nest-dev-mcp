@@ -10,6 +10,8 @@ export const configSchema = z.looseObject({
   guidelines: z.boolean().default(true),
   skills: z.boolean().default(true),
   rules: z.boolean().default(true),
+  /** Modules that register more agents. Packages, or paths relative to the project. */
+  plugins: z.array(z.string()).optional(),
   mcp: z
     .looseObject({
       entry: z.string().min(1).default('src/app.module.ts'),

@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   addMcpServer,
+  addMcpServerToml,
   applyChanges,
   isUntouched,
   loadConfig,
@@ -73,6 +74,33 @@ describe('addMcpServer', () => {
   it('refuses to replace malformed files', () => {
     expect(() => addMcpServer('{oops', 'nb', entry, 'f')).toThrow(/not valid JSON/);
     expect(() => addMcpServer('{"mcpServers":[]}', 'nb', entry, 'f')).toThrow(/must be an object/);
+  });
+});
+
+describe('addMcpServerToml', () => {
+  const add = (existing?: string) =>
+    addMcpServerToml(existing, 'nest-boost', { command: 'node', args: ['x.js', 'mcp'] }, 'f');
+  const table = '[mcp_servers.nest-boost]\ncommand = "node"\nargs = [ "x.js", "mcp" ]\n';
+
+  it('creates the file, or appends and keeps the rest byte for byte', () => {
+    expect(add()).toBe(table);
+    const existing = '# mine\nmodel   =  "x"\n\n[mcp_servers.db]\ncommand = "db"';
+    expect(add(existing)).toBe(`${existing}\n\n${table}`);
+    expect(add('a = 1\r\n')).toBe(`a = 1\r\n\r\n${table.replaceAll('\n', '\r\n')}`);
+    expect(add(add(existing))).toBe(add(existing));
+  });
+
+  it.each([
+    '[mcp_servers."nest-boost"]\ncommand = "custom"\n',
+    'mcp_servers.nest-boost.command = "custom"\n',
+    'mcp_servers = { nest-boost = { command = "custom" } }\n',
+  ])('leaves an existing entry alone: %s', (existing) => {
+    expect(add(existing)).toBe(existing);
+  });
+
+  it('refuses files it cannot extend', () => {
+    expect(() => add('a = ')).toThrow(/f is not valid TOML/);
+    expect(() => add('mcp_servers = { db = { command = "db" } }\n')).toThrow(/\[mcp_servers\.x\]/);
   });
 });
 

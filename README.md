@@ -47,16 +47,37 @@ You get only what matches your installed versions:
 | `inspect_provider`    | How a provider is wired, what uses it, and which dependencies cannot be resolved  |
 | `list_event_handlers` | Events, message patterns, queues, cron jobs, WebSocket messages and CQRS handlers |
 | `database_schema`     | Tables or collections defined with TypeORM, Mongoose or Prisma                    |
+| `database_query`      | Rows from one read-only query. Off by default, see below                          |
+| `get_config`          | Variable names in your `.env` files, and which are empty or missing               |
 | `read_logs`           | Recent log entries, filtered by level or text                                     |
 | `last_error`          | The latest error your app logged, with its stack                                  |
 
-All except the log tools read your **compiled** app, so build it first (`nest build`, or `nest start --watch`). They look for the compiled `mcp.entry` in `dist/`. If yours is elsewhere, set `mcp.entry` to the `.js` file. Prisma schemas are read from the `.prisma` files and need no build.
+All except the log, query and config tools read your **compiled** app, so build it first (`nest build`, or `nest start --watch`). They look for the compiled `mcp.entry` in `dist/`. If yours is elsewhere, set `mcp.entry` to the `.js` file. Prisma schemas are read from the `.prisma` files and need no build.
 
 The app's modules are loaded, but no provider is created, so nothing connects to a database or starts a job. Code at the top level of your files, and inside `forRoot()` calls, does run. See [decision 005](docs/decisions/005-safe-boot.md).
 
 `database_schema` shows what your code defines, not what the database contains. With `forRootAsync()` it cannot see your TypeORM options, so it says that it assumed default naming. Mongoose schemas from `forFeatureAsync()` are listed as not read.
 
 Anything set in `main.ts`, such as a global prefix or `useGlobalGuards()`, is not visible to `list_routes`.
+
+### Letting the agent query your database
+
+`database_query` sends rows from your database to your AI provider, so it does not exist until you turn it on in `nest-boost.json`:
+
+```json
+{ "mcp": { "database": { "urlEnv": "DATABASE_URL" } } }
+```
+
+`urlEnv` names the variable that holds the URL, in the environment or in `.env`. PostgreSQL, MySQL, MariaDB, SQLite and MongoDB are supported. Restart the MCP server after turning it on.
+
+- Queries are read-only, stop after 5 to 10 seconds and return up to 100 rows.
+- Only databases on this computer are allowed, unless you set `"allowRemote": true`. It never runs when `NODE_ENV` is `production`.
+- Columns with names such as `password` or `token` are hidden, but an alias gets around that. Do not point it at real customer data.
+- Use a database user that can only read. A privileged user can still call functions with side effects, such as ending other sessions.
+
+`get_config` shows only names. Set `"configValues": true` under `mcp` to include values. Those with secret-looking names are hidden, but others may slip through.
+
+See [decision 009](docs/decisions/009-live-data.md).
 
 ### Recording errors
 

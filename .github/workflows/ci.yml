@@ -27,3 +27,33 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
+
+  # Proves on real servers that database_query cannot write.
+  databases:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env: { POSTGRES_PASSWORD: test }
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 20
+      mysql:
+        image: mysql:8.4
+        env: { MYSQL_ROOT_PASSWORD: test, MYSQL_DATABASE: test }
+        ports: ['3306:3306']
+        options: --health-cmd "mysqladmin ping -h 127.0.0.1 -ptest" --health-interval 5s --health-retries 30
+      mongodb:
+        image: mongo:8
+        ports: ['27017:27017']
+    env:
+      TEST_POSTGRES_URL: postgres://postgres:test@127.0.0.1:5432/postgres
+      TEST_MYSQL_URL: mysql://root:test@127.0.0.1:3306/test
+      TEST_MONGODB_URL: mongodb://127.0.0.1:27017/test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm vitest run packages/mcp/test/query.test.ts

@@ -1,0 +1,24 @@
+{
+  "name": "@nest-boost/cli",
+  "version": "0.0.0",
+  "description": "AI coding guidelines and skills for NestJS projects",
+  "type": "module",
+  "engines": {
+    "node": ">=20.12"
+  },
+  "files": [
+    "dist"
+  ],
+  "bin": {
+    "nest-boost": "./dist/index.js"
+  },
+  "scripts": {
+    "build": "tsup src/index.ts --format esm --clean"
+  },
+  "dependencies": {
+    "@clack/prompts": "^1.0.0",
+    "@nest-boost/agents": "workspace:^",
+    "@nest-boost/core": "workspace:^",
+    "@nest-boost/resources": "workspace:^"
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "name": "@nest-boost/core",
+  "version": "0.0.0",
+  "description": "Shared types, config, file writers and resource discovery for nest-boost",
+  "type": "module",
+  "engines": {
+    "node": ">=20.12"
+  },
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsup src/index.ts --format esm --dts --clean"
+  },
+  "dependencies": {
+    "semver": "^7.7.0",
+    "zod": "^4.1.0"
+  },
+  "devDependencies": {
+    "@types/semver": "^7.7.0"
+  }
+}

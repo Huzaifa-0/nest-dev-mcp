@@ -94,7 +94,7 @@ A dependency opts in via its own `package.json`:
 
 ### 4.5 Resource format
 
-- Guidelines: Markdown with frontmatter `{ package, versionRange, order }`. Templating via Handlebars for conditionals.
+- Guidelines: Markdown with frontmatter `{ package, versionRange, order }`. Version differences go in separate files. See `docs/decisions/006-content.md`.
 - Skills: `skills/<name>/SKILL.md` with required frontmatter `name` and `description`, per the Agent Skills spec.
 - Rules: `.ai/rules/*.md` with frontmatter `paths: [globs]`, plus a generated `.ai/rules/index.md` mapping globs to files.
 - User overrides: a file at `.ai/guidelines/**` or `.ai/skills/<name>/SKILL.md` replaces the built-in with the same path or name.

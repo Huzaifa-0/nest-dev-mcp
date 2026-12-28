@@ -17,6 +17,18 @@ Helps AI coding agents write better NestJS code. Inspired by [Laravel Boost](htt
 
 Supports NestJS 10, 11 and 12.
 
+## Guidelines and skills
+
+You get only what matches your installed versions:
+
+| Area           | Packages                                                                             |
+| -------------- | ------------------------------------------------------------------------------------ |
+| NestJS         | Core 10, 11 and 12, testing, guards                                                  |
+| Databases      | TypeORM 0.3 and 1, Prisma 5 to 7, Mongoose with `@nestjs/mongoose` 10 to 12          |
+| Validation     | class-validator, and schemas such as Zod on NestJS 12                                |
+| Configuration  | `@nestjs/config` 3, 4 and 12                                                         |
+| Authentication | `@nestjs/jwt`, `@nestjs/passport`, `@nestjs/authentication`, `@nestjs/authorization` |
+
 ## MCP tools
 
 | Tool           | Returns                                                                        |

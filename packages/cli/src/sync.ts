@@ -10,6 +10,7 @@ import {
   CONFIG_FILE,
   type Config,
   type FileChange,
+  planRulesIndex,
   planSkills,
   readText,
   selectGuidelines,
@@ -24,6 +25,23 @@ const CLI_ENTRY = 'node_modules/@nest-boost/cli/dist/index.js';
 const resourcesDir = dirname(
   createRequire(import.meta.url).resolve('@nest-boost/resources/package.json'),
 );
+
+const INFER_SKILL = 'nestjs-infer-conventions';
+
+/** Tells agents that project rules exist, even before the first one does. */
+function rulesGuideline(hasMcp: boolean): string {
+  const lines = [
+    '## Project rules',
+    '',
+    '- Before editing files, check `.ai/rules/index.md` if it exists, and follow the rules listed for those paths.',
+  ];
+  if (hasMcp) {
+    lines.push(
+      '- When the user states or confirms a lasting convention, save it with the `record_rule` tool.',
+    );
+  }
+  return lines.join('\n');
+}
 
 export interface SyncResult {
   changed: string[];
@@ -48,7 +66,18 @@ export function sync(root: string, config: Config, options = { writeConfig: fals
   if (config.guidelines && guidelines.length === 0) {
     warnings.push('No guidelines match this project. NestJS 10, 11 and 12 are supported.');
   }
-  const skills = config.skills ? selectSkills(root, resourcesDir) : [];
+  const blocks = guidelines.map((g) => g.body.trim());
+  if (blocks.length > 0 && config.rules) blocks.push(rulesGuideline(Boolean(config.mcp)));
+
+  const skills = (config.skills ? selectSkills(root, resourcesDir) : []).filter(
+    (skill) => config.rules || skill.id !== INFER_SKILL,
+  );
+
+  if (config.rules) {
+    const plan = planRulesIndex(root);
+    changes.push(...plan.changes);
+    warnings.push(...plan.warnings);
+  }
 
   // Several agents share files such as AGENTS.md. Each file is planned once.
   const planned = new Set<string>();
@@ -56,11 +85,10 @@ export function sync(root: string, config: Config, options = { writeConfig: fals
 
   for (const agent of agents) {
     const guidelinesTarget = agent.supportsGuidelines?.(root);
-    if (guidelinesTarget && guidelines.length > 0 && isNew(join(root, guidelinesTarget.file))) {
+    if (guidelinesTarget && blocks.length > 0 && isNew(join(root, guidelinesTarget.file))) {
       const path = join(root, guidelinesTarget.file);
-      const body = guidelines.map((g) => g.body.trim()).join('\n\n');
       try {
-        changes.push({ path, content: upsertBlock(readText(path), body) });
+        changes.push({ path, content: upsertBlock(readText(path), blocks.join('\n\n')) });
       } catch (error) {
         throw new Error(`${guidelinesTarget.file}: ${(error as Error).message}`, { cause: error });
       }

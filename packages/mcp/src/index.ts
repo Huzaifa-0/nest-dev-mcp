@@ -1,7 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/server';
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
 import { z } from 'zod';
-import { loadConfig } from '@nest-boost/core';
+import { applyChanges, loadConfig, planRule, planRulesIndex } from '@nest-boost/core';
 import { createInspector } from './app.js';
 import { databaseSchema } from './database.js';
 import { getConfig } from './env.js';
@@ -43,6 +43,14 @@ function isQueryEnabled(root: string): boolean {
     return Boolean(loadConfig(root)?.mcp?.database);
   } catch {
     return false; // The other tools report an invalid config.
+  }
+}
+
+function areRulesEnabled(root: string): boolean {
+  try {
+    return loadConfig(root)?.rules ?? true;
+  } catch {
+    return false;
   }
 }
 
@@ -172,6 +180,31 @@ export function serve(root: string): void {
           annotations,
         },
         (query) => reply(() => databaseQuery(root, query)),
+      );
+    }
+
+    if (areRulesEnabled(root)) {
+      server.registerTool(
+        'record_rule',
+        {
+          description:
+            'Save a team convention to .ai/rules, where agents read it before editing matching files. ' +
+            'Use it only for a lasting convention the user stated or confirmed. An existing title is added to, not replaced.',
+          inputSchema: z.object({
+            glob: z.string().describe('Files it applies to, such as "src/**/*.service.ts"'),
+            title: z.string().max(100),
+            note: z.string().max(4000).describe('What to do and why, in Markdown'),
+          }),
+          annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
+        },
+        (rule) =>
+          reply(() => {
+            const { file, change } = planRule(root, rule);
+            applyChanges([change]);
+            const { changes, warnings } = planRulesIndex(root);
+            applyChanges(changes);
+            return [`Saved to ${file}.`, ...warnings].join('\n');
+          }),
       );
     }
 

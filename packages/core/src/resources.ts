@@ -15,7 +15,7 @@ export interface Resource {
 }
 
 // ponytail: reads `key: value` lines only (nested maps are flattened). Swap in a YAML
-// parser when a field needs lists, i.e. `paths` in M6 rules.
+// parser when a field needs lists, as rules.ts does.
 export function parseFrontmatter(text: string): { meta: Record<string, string>; body: string } {
   const match = /^---\n([\s\S]*?)\n---(?:\n|$)/.exec(text);
   if (!match) return { meta: {}, body: text };

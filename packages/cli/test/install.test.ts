@@ -176,3 +176,17 @@ it('fails clearly without a config, a terminal or a known command', () => {
   expect(run('install').stderr).toContain('--yes');
   expect(run('bogus').status).toBe(1);
 });
+
+it('indexes project rules, unless they are turned off', () => {
+  mkdirSync(join(root, '.ai/rules'), { recursive: true });
+  writeFileSync(join(root, '.ai/rules/dto.md'), '---\npaths: src/**/*.dto.ts\n---\n# DTOs\n');
+  expect(run('install', '--yes').stdout).toContain('updated .ai/rules/index.md');
+  expect(read('.ai/rules/index.md')).toContain('- `src/**/*.dto.ts`: [DTOs](dto.md)');
+  expect(run('update').stdout).toContain('Already up to date.');
+
+  const config = JSON.parse(read('nest-boost.json'));
+  writeFileSync(join(root, 'nest-boost.json'), JSON.stringify({ ...config, rules: false }));
+  run('update');
+  expect(read('CLAUDE.md')).not.toContain('.ai/rules');
+  expect(snapshot()).not.toHaveProperty('.claude/skills/nestjs-infer-conventions/SKILL.md');
+});

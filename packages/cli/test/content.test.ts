@@ -29,7 +29,12 @@ const nest = (major: number) => ({
 
 describe('each project gets only what matches its dependencies', () => {
   it.each([
-    ['Nest 10 only', nest(10), ['nestjs/core'], ['nestjs-guards', 'nestjs-testing']],
+    [
+      'Nest 10 only',
+      nest(10),
+      ['nestjs/core'],
+      ['nestjs-guards', 'nestjs-infer-conventions', 'nestjs-testing'],
+    ],
     [
       'an older stack',
       {
@@ -51,6 +56,7 @@ describe('each project gets only what matches its dependencies', () => {
       [
         'nestjs-config',
         'nestjs-guards',
+        'nestjs-infer-conventions',
         'nestjs-jwt-auth',
         'nestjs-prisma-6',
         'nestjs-testing',
@@ -61,13 +67,13 @@ describe('each project gets only what matches its dependencies', () => {
       'Nest 11 with TypeORM 0.3',
       { ...nest(11), '@nestjs/typeorm': '^11.0.0', typeorm: '^0.3.20' },
       ['nestjs/core', 'nestjs/v11', 'typeorm/core', 'typeorm/v0.3'],
-      ['nestjs-guards', 'nestjs-testing', 'nestjs-typeorm'],
+      ['nestjs-guards', 'nestjs-infer-conventions', 'nestjs-testing', 'nestjs-typeorm'],
     ],
     [
       'Nest 11 with Mongoose 8',
       { ...nest(11), '@nestjs/mongoose': '^11.0.0', mongoose: '^8.0.0' },
       ['nestjs/core', 'nestjs/v11', 'mongoose/core'],
-      ['nestjs-guards', 'nestjs-mongoose', 'nestjs-testing'],
+      ['nestjs-guards', 'nestjs-infer-conventions', 'nestjs-mongoose', 'nestjs-testing'],
     ],
     [
       'a current stack',
@@ -102,6 +108,7 @@ describe('each project gets only what matches its dependencies', () => {
         'nestjs-authorization',
         'nestjs-config',
         'nestjs-guards',
+        'nestjs-infer-conventions',
         'nestjs-mongoose',
         'nestjs-prisma',
         'nestjs-schema-validation',

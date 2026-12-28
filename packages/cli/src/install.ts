@@ -43,9 +43,10 @@ async function promptConfig(root: string, initial: Config): Promise<Config> {
       options: [
         { value: 'guidelines', label: 'Guidelines' },
         { value: 'skills', label: 'Skills' },
+        { value: 'rules', label: 'Project rules' },
         { value: 'mcp', label: 'MCP server' },
       ],
-      initialValues: ['guidelines', 'skills', 'mcp'].filter((f) => Boolean(initial[f])),
+      initialValues: ['guidelines', 'skills', 'rules', 'mcp'].filter((f) => Boolean(initial[f])),
     }),
   );
 
@@ -55,6 +56,7 @@ async function promptConfig(root: string, initial: Config): Promise<Config> {
     agents: agentIds,
     guidelines: features.includes('guidelines'),
     skills: features.includes('skills'),
+    rules: features.includes('rules'),
   };
   if (features.includes('mcp')) {
     const current = mcp ?? DEFAULT_MCP;

@@ -40,21 +40,27 @@ You get only what matches your installed versions:
 
 ## MCP tools
 
-| Tool           | Returns                                                                        |
-| -------------- | ------------------------------------------------------------------------------ |
-| `list_routes`  | Routes with their handler, guards, pipes, interceptors, parameters and version |
-| `list_modules` | Modules with their imports, controllers, providers and exports                 |
-| `last_error`   | The latest error your app logged, with its stack                               |
+| Tool                  | Returns                                                                           |
+| --------------------- | --------------------------------------------------------------------------------- |
+| `list_routes`         | Routes with their handler, guards, pipes, interceptors, parameters and version    |
+| `list_modules`        | Modules with their imports, controllers, providers and exports                    |
+| `inspect_provider`    | How a provider is wired, what uses it, and which dependencies cannot be resolved  |
+| `list_event_handlers` | Events, message patterns, queues, cron jobs, WebSocket messages and CQRS handlers |
+| `database_schema`     | Tables or collections defined with TypeORM, Mongoose or Prisma                    |
+| `read_logs`           | Recent log entries, filtered by level or text                                     |
+| `last_error`          | The latest error your app logged, with its stack                                  |
 
-The first two read your **compiled** app, so build it first (`nest build`, or `nest start --watch`). They look for the compiled `mcp.entry` in `dist/`. If yours is elsewhere, set `mcp.entry` to the `.js` file.
+All except the log tools read your **compiled** app, so build it first (`nest build`, or `nest start --watch`). They look for the compiled `mcp.entry` in `dist/`. If yours is elsewhere, set `mcp.entry` to the `.js` file. Prisma schemas are read from the `.prisma` files and need no build.
 
 The app's modules are loaded, but no provider is created, so nothing connects to a database or starts a job. Code at the top level of your files, and inside `forRoot()` calls, does run. See [decision 005](docs/decisions/005-safe-boot.md).
+
+`database_schema` shows what your code defines, not what the database contains. With `forRootAsync()` it cannot see your TypeORM options, so it says that it assumed default naming. Mongoose schemas from `forFeatureAsync()` are listed as not read.
 
 Anything set in `main.ts`, such as a global prefix or `useGlobalGuards()`, is not visible to `list_routes`.
 
 ### Recording errors
 
-`last_error` needs the nest-boost logger. Add it to `main.ts`:
+`last_error` and `read_logs` need the nest-boost logger. Add it to `main.ts`:
 
 ```ts
 const logger =

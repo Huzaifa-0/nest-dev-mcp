@@ -34,9 +34,6 @@ nest-boost/
 │  ├─ mcp/                   # @nest-boost/mcp: MCP server + tools
 │  ├─ agents/                # @nest-boost/agents: Claude Code, Cursor, Codex, Copilot, Junie adapters
 │  ├─ resources/             # guidelines/*.md, skills/*/SKILL.md (content, versioned)
-│  ├─ adapter-typeorm/       # DB schema/query adapter
-│  ├─ adapter-prisma/
-│  ├─ adapter-mongoose/
 │  └─ docs-index/            # builds + ships the searchable docs index
 ├─ examples/
 │  └─ basic-nest-app/        # fixture app used by e2e tests

@@ -6,6 +6,7 @@ const HELP = `Usage: nest-boost <command>
 
   install [--yes]   Choose agents and features, then write their files
   update            Refresh generated files from nest-boost.json
+  mcp               Start the MCP server on stdio (agents run this)
 `;
 
 async function main(): Promise<void> {
@@ -23,10 +24,15 @@ async function main(): Promise<void> {
   }
 
   const root = process.cwd();
+  if (command === 'mcp') {
+    const { serve } = await import('@nest-boost/mcp');
+    serve(root);
+    return;
+  }
+
   let result;
   if (command === 'install') result = await install(root, { yes: values.yes });
   else if (command === 'update') result = update(root);
-  else if (command === 'mcp') throw new Error('The MCP server is not implemented yet.');
   else throw new Error(`Unknown command "${command}"\n\n${HELP}`);
 
   for (const file of result.changed) console.log(`updated ${file}`);

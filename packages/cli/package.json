@@ -13,13 +13,41 @@
   "bin": {
     "nest-boost": "./dist/index.js"
   },
+  "exports": {
+    "./logger": {
+      "import": {
+        "types": "./dist/logger.d.ts",
+        "default": "./dist/logger.js"
+      },
+      "require": {
+        "types": "./dist/logger.d.cts",
+        "default": "./dist/logger.cjs"
+      }
+    }
+  },
+  "typesVersions": {
+    "*": {
+      "logger": [
+        "./dist/logger.d.ts"
+      ]
+    }
+  },
   "scripts": {
-    "build": "tsup src/index.ts --format esm --clean"
+    "build": "node -e \"fs.rmSync('dist',{recursive:true,force:true})\" && tsup"
   },
   "dependencies": {
     "@clack/prompts": "^1.0.0",
     "@nest-boost/agents": "workspace:^",
     "@nest-boost/core": "workspace:^",
-    "@nest-boost/resources": "workspace:^"
+    "@nest-boost/resources": "workspace:^",
+    "@nest-boost/mcp": "workspace:^"
+  },
+  "peerDependencies": {
+    "@nestjs/common": "^10.0.0 || ^11.0.0 || ^12.0.0"
+  },
+  "devDependencies": {
+    "@nestjs/common": "^11.0.0",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2"
   }
 }

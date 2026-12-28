@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { applyChanges, loadConfig, planRule, planRulesIndex } from '@nest-boost/core';
 import { createInspector } from './app.js';
 import { databaseSchema } from './database.js';
+import { searchNestDocs } from './docs.js';
 import { getConfig } from './env.js';
 import { lastError, readLogs } from './logs.js';
 import { databaseQuery } from './query.js';
@@ -182,6 +183,26 @@ export function serve(root: string): void {
         (query) => reply(() => databaseQuery(root, query)),
       );
     }
+
+    server.registerTool(
+      'search_docs',
+      {
+        description:
+          'Search the official NestJS documentation for the version this app has installed. Works offline. ' +
+          'Use it before writing code against a NestJS API you are not sure about. Matches keywords, so include ' +
+          'the names of classes, decorators or packages.',
+        inputSchema: z.object({
+          query: z.string().min(1).max(300),
+          version: z
+            .union([z.literal(10), z.literal(11), z.literal(12)])
+            .optional()
+            .describe('Another major version, for example when upgrading'),
+          limit: z.number().int().min(1).max(10).default(5),
+        }),
+        annotations,
+      },
+      (search) => reply(() => searchNestDocs(root, search)),
+    );
 
     if (areRulesEnabled(root)) {
       server.registerTool(

@@ -14,6 +14,8 @@ it.each(['auto', 'legacy'] as const)('lists its tools to %s clients', async (mod
     'list_modules',
     'list_routes',
     'read_logs',
+    'record_rule',
+    'search_docs',
   ]);
 });
 

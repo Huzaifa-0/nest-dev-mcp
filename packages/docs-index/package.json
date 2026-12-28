@@ -1,0 +1,25 @@
+{
+  "name": "@nest-boost/docs-index",
+  "version": "0.0.0",
+  "description": "Offline keyword search over the NestJS documentation, by major version",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=20.12"
+  },
+  "files": [
+    "dist/index.js",
+    "dist/index.d.ts",
+    "data"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsup src/index.ts src/refresh.ts --format esm --dts --clean",
+    "refresh": "pnpm build && node dist/refresh.js"
+  }
+}

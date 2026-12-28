@@ -272,6 +272,8 @@ importers:
         specifier: ^7.7.0
         version: 7.8.0
 
+  packages/docs-index: {}
+
   packages/mcp:
     dependencies:
       '@modelcontextprotocol/server':
@@ -280,6 +282,9 @@ importers:
       '@nest-boost/core':
         specifier: workspace:^
         version: link:../core
+      '@nest-boost/docs-index':
+        specifier: workspace:^
+        version: link:../docs-index
       zod:
         specifier: ^4.2.0
         version: 4.6.7

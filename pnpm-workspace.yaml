@@ -7,3 +7,5 @@ allowBuilds:
   esbuild: false
   '@nestjs/core': false
   msgpackr-extract: false
+  # Downloads its prebuilt binary, which the database tests need.
+  sqlite3: true

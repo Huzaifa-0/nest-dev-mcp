@@ -1,8 +1,8 @@
-import { fork } from 'node:child_process';
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import { dirname, extname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadConfig } from '@nest-boost/core';
+import { runChild } from './child.js';
 import type { IntrospectResult, Snapshot } from './snapshot.js';
 
 const TIMEOUT_MS = 30_000;
@@ -38,32 +38,15 @@ function newestMtime(dir: string, include: (name: string) => boolean): number {
   return newest;
 }
 
-function runIntrospect(root: string, entry: string, exportName: string): Promise<Snapshot> {
-  return new Promise((resolvePromise, reject) => {
-    // The app's stdout goes to our stderr: our stdout carries the MCP protocol.
-    const child = fork(SCRIPT, [entry, exportName], {
-      cwd: root,
-      execArgv: [],
-      stdio: ['ignore', 2, 2, 'ipc'],
-      timeout: TIMEOUT_MS,
-      killSignal: 'SIGKILL',
-    });
-    child.once('message', (result: IntrospectResult) => {
-      if ('snapshot' in result) resolvePromise(result.snapshot);
-      else reject(new Error(`The app could not be loaded.\n${result.error}`));
-    });
-    child.once('error', reject);
-    // After a message this is a no-op, because the promise is already settled.
-    child.once('close', (code, signal) =>
-      reject(
-        new Error(
-          signal
-            ? `Loading the app was stopped (${signal}). The limit is ${TIMEOUT_MS / 1000} seconds.`
-            : `The app exited with code ${code} while loading. Run it directly to see why.`,
-        ),
-      ),
-    );
+async function runIntrospect(root: string, entry: string, exportName: string): Promise<Snapshot> {
+  const result = await runChild<IntrospectResult>(SCRIPT, {
+    cwd: root,
+    args: [entry, exportName],
+    timeoutMs: TIMEOUT_MS,
+    task: 'Loading the app',
   });
+  if ('snapshot' in result) return result.snapshot;
+  throw new Error(`The app could not be loaded.\n${result.error}`);
 }
 
 export interface InspectResult {

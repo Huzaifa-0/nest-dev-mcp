@@ -7,6 +7,7 @@ it.each(['auto', 'legacy'] as const)('lists its tools to %s clients', async (mod
   const { tools } = await (await connect(example, mode)).listTools();
   expect(tools.map((t) => t.name).sort()).toEqual([
     'database_schema',
+    'get_config',
     'inspect_provider',
     'last_error',
     'list_event_handlers',

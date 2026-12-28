@@ -1,9 +1,12 @@
 import { McpServer } from '@modelcontextprotocol/server';
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
 import { z } from 'zod';
+import { loadConfig } from '@nest-boost/core';
 import { createInspector } from './app.js';
 import { databaseSchema } from './database.js';
+import { getConfig } from './env.js';
 import { lastError, readLogs } from './logs.js';
+import { databaseQuery } from './query.js';
 import { redact } from './redact.js';
 import type { ProviderInfo } from './snapshot.js';
 
@@ -32,6 +35,15 @@ function findProviders(all: ProviderInfo[], name: string) {
         .map((p) => `${p.module}: ${p.name}`),
     })),
   };
+}
+
+/** Tools that show real data exist only once the user turns them on. */
+function isQueryEnabled(root: string): boolean {
+  try {
+    return Boolean(loadConfig(root)?.mcp?.database);
+  } catch {
+    return false; // The other tools report an invalid config.
+  }
 }
 
 async function reply(produce: () => unknown) {
@@ -141,6 +153,38 @@ export function serve(root: string): void {
         annotations,
       },
       ({ table }) => reply(() => databaseSchema(root, inspect, table)),
+    );
+
+    if (isQueryEnabled(root)) {
+      server.registerTool(
+        'database_query',
+        {
+          description:
+            'Run one read-only query on the development database. Use "sql" for SQL databases, or "collection" with ' +
+            '"filter" or "pipeline" for MongoDB (extended JSON, e.g. {"_id":{"$oid":"..."}}). ' +
+            'Returns up to 100 rows. Use database_schema first to find names.',
+          inputSchema: z.object({
+            sql: z.string().optional(),
+            collection: z.string().optional(),
+            filter: z.record(z.string(), z.unknown()).optional(),
+            pipeline: z.array(z.record(z.string(), z.unknown())).optional(),
+          }),
+          annotations,
+        },
+        (query) => reply(() => databaseQuery(root, query)),
+      );
+    }
+
+    server.registerTool(
+      'get_config',
+      {
+        description:
+          'List the variables in the .env files of this app, which are empty, and which ones an example file names but nothing sets. ' +
+          'Values are shown only if the user allows it.',
+        inputSchema: z.object({}),
+        annotations,
+      },
+      () => reply(() => getConfig(root)),
     );
 
     server.registerTool(

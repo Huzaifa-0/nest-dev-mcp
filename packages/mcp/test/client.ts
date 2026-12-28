@@ -28,6 +28,7 @@ export async function connect(
   mode: 'auto' | 'legacy' = 'legacy',
   args: string[] = [],
 ) {
+  await client?.close();
   client = new Client({ name: 'test', version: '1.0.0' }, { versionNegotiation: { mode } });
   await client.connect(
     new StdioClientTransport({

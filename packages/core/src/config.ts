@@ -17,6 +17,15 @@ export const configSchema = z.looseObject({
       entry: z.string().min(1).default('src/app.module.ts'),
       exportName: z.string().min(1).default('AppModule'),
       sideEffects: z.enum(['safe']).default('safe'),
+      /** Turns on the database_query tool. */
+      database: z
+        .looseObject({
+          urlEnv: z.string().min(1).default('DATABASE_URL'),
+          allowRemote: z.boolean().optional(),
+        })
+        .optional(),
+      /** Lets get_config show values, not only names. */
+      configValues: z.boolean().optional(),
     })
     .optional(),
 });

@@ -8,6 +8,16 @@ const RULES: [RegExp, string][] = [
   ],
 ];
 
+/** Column and field names whose values are hidden. */
+export const isSecretField = (name: string): boolean =>
+  /pass(word|wd|phrase|code)?$|pwd|secret|token|api_?key|private_?key|credential|hash|salt/i.test(
+    name,
+  );
+
+/** Broader than for columns: in an environment file, any KEY is likely to be one. */
+export const isSecretVariable = (name: string): boolean =>
+  isSecretField(name) || /pass|key|auth|dsn|cert|signature|pin$/i.test(name);
+
 export function redact(text: string): string {
   return RULES.reduce(
     (result, [pattern, replacement]) => result.replace(pattern, replacement),

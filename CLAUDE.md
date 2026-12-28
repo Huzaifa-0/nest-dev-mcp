@@ -20,7 +20,7 @@ Reference (how Laravel does it): https://laravel.com/php/docs/boost
 - Idempotent generation. Re-running `install` / `update` never destroys user-written content.
 - Small core, pluggable edges (agents, ORMs, HTTP platforms, test frameworks are adapters).
 - Safe by default: DB queries are read-only, secrets are redacted, side effects on boot are controllable.
-- TypeScript strict, ESM-compatible output, Node >= 20, NestJS 10 and 11 supported.
+- TypeScript strict, ESM-compatible output, Node >= 20, NestJS 10, 11 and 12 supported.
 
 ## 3. Repo layout (pnpm monorepo)
 

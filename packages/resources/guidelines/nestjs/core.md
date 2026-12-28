@@ -1,6 +1,6 @@
 ---
 package: '@nestjs/core'
-versionRange: '^10.0.0 || ^11.0.0'
+versionRange: '^10.0.0 || ^11.0.0 || ^12.0.0'
 order: 10
 ---
 
@@ -14,4 +14,5 @@ order: 10
 - Parse and validate route input with pipes (`ParseIntPipe`, `ValidationPipe`), not by hand in handlers.
 - Use guards for authorization, interceptors for cross-cutting response behaviour, and filters for error mapping.
 - Keep the default singleton scope unless a provider needs per-request state. Request scope propagates to everything that injects it.
+- In ESM projects (`"type": "module"`), relative imports need the emitted extension: `./cats.service.js`, even from a `.ts` file.
 - Treat `forwardRef()` as a last resort; extract the shared provider into its own module first.

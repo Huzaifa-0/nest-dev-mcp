@@ -44,6 +44,20 @@ it('generates the Claude Code files', () => {
   expect(Object.fromEntries(generated)).toMatchSnapshot();
 });
 
+it.each([
+  ['10', true],
+  ['11', true],
+  ['12', true],
+  ['13', false],
+])('NestJS %s gets built-in guidelines: %s', (major, supported) => {
+  const pkg = read('package.json').replace(/("@nestjs\/[\w-]+": )"[^"]+"/g, `$1"^${major}.0.0"`);
+  writeFileSync(join(root, 'package.json'), pkg);
+  const { stdout, stderr } = run('install', '--yes');
+  expect(stdout.includes('updated CLAUDE.md')).toBe(supported);
+  expect(stdout.includes('nestjs-testing/SKILL.md')).toBe(supported);
+  expect(stderr.includes('No guidelines match')).toBe(!supported);
+});
+
 it('produces a zero diff on the second install and on update', () => {
   run('install', '--yes');
   const first = snapshot();

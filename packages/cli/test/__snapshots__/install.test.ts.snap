@@ -7,10 +7,16 @@ name: nestjs-testing
 description: Write or fix unit and e2e tests for NestJS controllers, providers and modules using @nestjs/testing. Use when adding tests, mocking injected providers, or debugging dependency resolution errors in a testing module.
 metadata:
   package: '@nestjs/testing'
-  versionRange: '^10.0.0 || ^11.0.0'
+  versionRange: '^10.0.0 || ^11.0.0 || ^12.0.0'
 ---
 
 # Testing NestJS code
+
+## Test runner
+
+\`@nestjs/testing\` works with any runner, so use the one in \`package.json\`. The examples use Jest; with Vitest, import \`vi\` from \`vitest\` and write \`vi.fn()\`.
+
+On NestJS 12, Jest needs Node.js 24.9 or later. Older versions fail with \`ERR_REQUIRE_ASYNC_MODULE\`, which is a runtime problem and not a bug in the test.
 
 ## Unit tests
 
@@ -45,7 +51,7 @@ await app.init();
 - Always \`await app.close()\` in \`afterAll\`, otherwise open handles keep the test runner alive.
 - With the Fastify adapter, also \`await app.getHttpAdapter().getInstance().ready()\` after \`init()\`.
 
-<!-- nest-boost:managed sha256=ca45ed9ae9bd908a79db1af7640fdaac1a00654adc09e745714ed6db47ca36a6 -->
+<!-- nest-boost:managed sha256=68649ff017cf97b95d0559e57b8910dae2eb8898d4269ddf7b82a7951c60eca9 -->
 ",
   ".mcp.json": "{
   "mcpServers": {
@@ -70,6 +76,7 @@ await app.init();
 - Parse and validate route input with pipes (\`ParseIntPipe\`, \`ValidationPipe\`), not by hand in handlers.
 - Use guards for authorization, interceptors for cross-cutting response behaviour, and filters for error mapping.
 - Keep the default singleton scope unless a provider needs per-request state. Request scope propagates to everything that injects it.
+- In ESM projects (\`"type": "module"\`), relative imports need the emitted extension: \`./cats.service.js\`, even from a \`.ts\` file.
 - Treat \`forwardRef()\` as a last resort; extract the shared provider into its own module first.
 </nest-boost-guidelines>
 ",

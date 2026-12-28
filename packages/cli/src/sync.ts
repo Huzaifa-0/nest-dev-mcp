@@ -45,7 +45,7 @@ export function sync(root: string, config: Config, options = { writeConfig: fals
 
   const guidelines = config.guidelines ? selectGuidelines(root, resourcesDir) : [];
   if (config.guidelines && guidelines.length === 0) {
-    warnings.push('No guidelines match this project. NestJS 10 and 11 are supported.');
+    warnings.push('No guidelines match this project. NestJS 10, 11 and 12 are supported.');
   }
   const skills = config.skills ? selectSkills(root, resourcesDir) : [];
 

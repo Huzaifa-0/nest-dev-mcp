@@ -112,10 +112,10 @@ Wire `update` to the `postinstall` / `prepare` script optionally.
 
 ## 6. MCP server design
 
-- Use `@modelcontextprotocol/sdk` over stdio (consider `@rekog/mcp-nest` only if a Nest-hosted server is wanted; the CLI-launched server does not need it).
+- Use `@modelcontextprotocol/server` (SDK v2) over stdio. See `docs/decisions/004-mcp-server-base.md`.
 - Boot the user's app with `NestFactory.createApplicationContext(AppModule, { logger: false })`. No HTTP listener.
 - Introspect with `DiscoveryService`, `ModulesContainer`, `Reflector`, `MetadataScanner`.
-- Boot safety: `sideEffects: "safe"` mode overrides known risky providers (queue consumers, schedulers, microservice listeners) and warns about DB connections. Document the limits.
+- Boot safety: `sideEffects: "safe"` boots in Nest's `preview` mode, which creates no providers. See `docs/decisions/005-safe-boot.md`.
 
 ### Tools (v1 scope)
 

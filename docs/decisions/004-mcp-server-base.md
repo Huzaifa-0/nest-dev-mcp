@@ -1,12 +1,12 @@
 # 004: What the MCP server is built on
 
-Status: proposed, waiting for approval. No M2 code until then.
+Status: accepted, option A
 
 NestJS has an official module, `@nestjs/mcp` (docs: https://docs.nestjs.com/mcp/overview). It turns provider methods into tools with decorators and serves them over HTTP or stdio. It is made for exposing an application's own features to an assistant. nest-boost inspects an application from the outside.
 
 ## Options
 
-**A. The MCP SDK directly (recommended).** `nest-boost mcp` is a small stdio server. It boots the user's compiled app with the user's own NestJS version and reads its structure.
+**A. The MCP SDK directly (chosen).** `nest-boost mcp` is a small stdio server. It boots the user's compiled app with the user's own NestJS version and reads its structure.
 
 **B. `@nestjs/mcp` inside the user's app.**
 
@@ -19,7 +19,7 @@ NestJS has an official module, `@nestjs/mcp` (docs: https://docs.nestjs.com/mcp/
 
 ## Which SDK package
 
-Use `@modelcontextprotocol/server` (v2) instead of the `@modelcontextprotocol/sdk` (v1) named in the brief. `@nestjs/mcp` builds on it too, and it has 3 direct dependencies where v1 has 17, including Express and Hono. M2 must confirm that it serves clients using the older 2025 handshake over stdio.
+Use `@modelcontextprotocol/server` (v2) instead of the `@modelcontextprotocol/sdk` (v1) named in the brief. `@nestjs/mcp` builds on it too, and it has 3 direct dependencies where v1 has 17, including Express and Hono. It serves clients using the older 2025 handshake too; the e2e tests cover both.
 
 ## Also agreed for M2
 

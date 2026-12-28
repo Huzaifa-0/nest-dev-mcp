@@ -5,6 +5,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { getAgent } from '@nest-boost/agents';
 import {
   addMcpServer,
+  addMcpServerToml,
   applyChanges,
   CONFIG_FILE,
   type Config,
@@ -49,9 +50,13 @@ export function sync(root: string, config: Config, options = { writeConfig: fals
   }
   const skills = config.skills ? selectSkills(root, resourcesDir) : [];
 
+  // Several agents share files such as AGENTS.md. Each file is planned once.
+  const planned = new Set<string>();
+  const isNew = (path: string) => !planned.has(path) && Boolean(planned.add(path));
+
   for (const agent of agents) {
-    const guidelinesTarget = agent.supportsGuidelines?.();
-    if (guidelinesTarget && guidelines.length > 0) {
+    const guidelinesTarget = agent.supportsGuidelines?.(root);
+    if (guidelinesTarget && guidelines.length > 0 && isNew(join(root, guidelinesTarget.file))) {
       const path = join(root, guidelinesTarget.file);
       const body = guidelines.map((g) => g.body.trim()).join('\n\n');
       try {
@@ -62,17 +67,22 @@ export function sync(root: string, config: Config, options = { writeConfig: fals
     }
 
     const skillsTarget = agent.supportsSkills?.();
-    if (skillsTarget && config.skills) {
+    if (skillsTarget && config.skills && isNew(join(root, skillsTarget.dir))) {
       const plan = planSkills(join(root, skillsTarget.dir), skills);
       changes.push(...plan.changes);
       warnings.push(...plan.warnings);
     }
 
     const mcpTarget = agent.supportsMcp?.();
-    if (mcpTarget && config.mcp) {
+    if (mcpTarget && config.mcp && isNew(join(root, mcpTarget.file))) {
       const path = join(root, mcpTarget.file);
-      const entry = { command: 'node', args: [CLI_ENTRY, 'mcp'] };
-      const content = addMcpServer(readText(path), 'nest-boost', entry, mcpTarget.file);
+      const { projectRoot } = mcpTarget;
+      const args = projectRoot
+        ? [`${projectRoot}/${CLI_ENTRY}`, 'mcp', projectRoot]
+        : [CLI_ENTRY, 'mcp'];
+      const entry = { command: 'node', args };
+      const add = mcpTarget.format === 'toml' ? addMcpServerToml : addMcpServer;
+      const content = add(readText(path), 'nest-boost', entry, mcpTarget.file);
       changes.push({ path, content });
     }
   }

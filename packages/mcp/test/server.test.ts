@@ -8,6 +8,11 @@ it.each(['auto', 'legacy'] as const)('lists its tools to %s clients', async (mod
   expect(tools.map((t) => t.name).sort()).toEqual(['last_error', 'list_modules', 'list_routes']);
 });
 
+it('serves the folder given as an argument, whatever folder it starts in', async () => {
+  await connect(root, 'legacy', [example]);
+  expect((await call('list_modules')).json().modules).toHaveLength(2);
+});
+
 describe('basic-nest-app', () => {
   it('lists routes, optionally filtered', async () => {
     await connect(example);

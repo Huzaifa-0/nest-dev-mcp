@@ -23,12 +23,16 @@ afterEach(async () => {
   rmSync(root, { recursive: true, force: true, maxRetries: 5 });
 });
 
-export async function connect(cwd: string, mode: 'auto' | 'legacy' = 'legacy') {
+export async function connect(
+  cwd: string,
+  mode: 'auto' | 'legacy' = 'legacy',
+  args: string[] = [],
+) {
   client = new Client({ name: 'test', version: '1.0.0' }, { versionNegotiation: { mode } });
   await client.connect(
     new StdioClientTransport({
       command: process.execPath,
-      args: [cli, 'mcp'],
+      args: [cli, 'mcp', ...args],
       cwd,
       stderr: 'ignore',
     }),

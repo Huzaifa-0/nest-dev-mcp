@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import {
   cpSync,
+  mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
@@ -11,7 +12,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { afterEach, beforeEach, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 // Runs the built CLI, so `pnpm build` must come first.
 const cli = fileURLToPath(new URL('../dist/index.js', import.meta.url));
@@ -87,6 +88,87 @@ it('writes nothing when one of the files cannot be merged', () => {
   expect(result.status).toBe(1);
   expect(result.stderr).toContain('.mcp.json is not valid JSON');
   expect(snapshot()).toEqual(before);
+});
+
+describe('several agents', () => {
+  const configure = (config: object) =>
+    writeFileSync(join(root, 'nest-boost.json'), JSON.stringify({ mcp: {}, ...config }));
+  const all = ['claude-code', 'cursor', 'codex', 'copilot', 'junie'];
+
+  it('writes each shared file once and changes nothing the second time', () => {
+    configure({ agents: all });
+    const files = run('install', '--yes').stdout.trim().split('\n');
+    expect(files.filter((f) => !f.includes('/skills/')).sort()).toEqual(
+      [
+        'updated nest-boost.json',
+        'updated CLAUDE.md',
+        'updated AGENTS.md',
+        'updated .mcp.json',
+        'updated .cursor/mcp.json',
+        'updated .codex/config.toml',
+        'updated .junie/mcp/mcp.json',
+      ].sort(),
+    );
+    expect(new Set(files).size).toBe(files.length);
+    expect(read('AGENTS.md')).toBe(read('CLAUDE.md'));
+    expect(read('.agents/skills/nestjs-testing/SKILL.md')).toBe(
+      read('.claude/skills/nestjs-testing/SKILL.md'),
+    );
+    expect(read('.cursor/mcp.json')).toMatchInlineSnapshot(`
+      "{
+        "mcpServers": {
+          "nest-boost": {
+            "command": "node",
+            "args": [
+              "\${workspaceFolder}/node_modules/@nest-boost/cli/dist/index.js",
+              "mcp",
+              "\${workspaceFolder}"
+            ]
+          }
+        }
+      }
+      "
+    `);
+    expect(read('.codex/config.toml')).toMatchInlineSnapshot(`
+      "[mcp_servers.nest-boost]
+      command = "node"
+      args = [ "node_modules/@nest-boost/cli/dist/index.js", "mcp" ]
+      "
+    `);
+
+    const first = snapshot();
+    expect(run('update').stdout).toContain('Already up to date.');
+    expect(snapshot()).toEqual(first);
+  });
+
+  it('reports a user-edited shared skill once', () => {
+    mkdirSync(join(root, '.agents/skills/nestjs-testing'), { recursive: true });
+    writeFileSync(join(root, '.agents/skills/nestjs-testing/SKILL.md'), 'mine');
+    configure({ agents: ['cursor', 'codex', 'copilot', 'junie'] });
+    expect(run('install', '--yes').stderr.match(/your own content/g)).toHaveLength(1);
+    expect(read('.agents/skills/nestjs-testing/SKILL.md')).toBe('mine');
+  });
+
+  it('does not hide an existing AGENTS.md from Claude Code', () => {
+    writeFileSync(join(root, 'AGENTS.md'), '# My rules\n');
+    run('install', '--yes');
+    expect(read('AGENTS.md')).toMatch(/^# My rules\n[^]*## NestJS/);
+    expect(snapshot()).not.toHaveProperty('CLAUDE.md');
+  });
+
+  it('loads agents from plugins', () => {
+    const agent = `{ id: 'mine', displayName: 'Mine', detect: () => false,
+      supportsGuidelines: () => ({ file: 'MINE.md' }) }`;
+    writeFileSync(
+      join(root, 'boost.mjs'),
+      `export default ({ registerAgent }) => registerAgent(${agent});`,
+    );
+    configure({ agents: ['mine'], plugins: ['./boost.mjs'] });
+    expect(run('update').stdout).toContain('updated MINE.md');
+
+    configure({ agents: ['mine'], plugins: ['./missing.mjs'] });
+    expect(run('update').stderr).toContain('Plugin "./missing.mjs" failed');
+  });
 });
 
 it('fails clearly without a config, a terminal or a known command', () => {

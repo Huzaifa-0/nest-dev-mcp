@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { install, update } from './install.js';
 
@@ -6,7 +7,7 @@ const HELP = `Usage: nest-boost <command>
 
   install [--yes]   Choose agents and features, then write their files
   update            Refresh generated files from nest-boost.json
-  mcp               Start the MCP server on stdio (agents run this)
+  mcp [folder]      Start the MCP server on stdio (agents run this)
 `;
 
 async function main(): Promise<void> {
@@ -17,7 +18,7 @@ async function main(): Promise<void> {
       help: { type: 'boolean', short: 'h', default: false },
     },
   });
-  const [command] = positionals;
+  const [command, folder] = positionals;
   if (values.help || !command) {
     console.log(HELP);
     return;
@@ -26,13 +27,13 @@ async function main(): Promise<void> {
   const root = process.cwd();
   if (command === 'mcp') {
     const { serve } = await import('@nest-boost/mcp');
-    serve(root);
+    serve(resolve(folder ?? root));
     return;
   }
 
   let result;
   if (command === 'install') result = await install(root, { yes: values.yes });
-  else if (command === 'update') result = update(root);
+  else if (command === 'update') result = await update(root);
   else throw new Error(`Unknown command "${command}"\n\n${HELP}`);
 
   for (const file of result.changed) console.log(`updated ${file}`);

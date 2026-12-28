@@ -1,8 +1,9 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import * as p from '@clack/prompts';
-import { agents } from '@nest-boost/agents';
+import { agents, claudeCode } from '@nest-boost/agents';
 import { type Config, configSchema, loadConfig } from '@nest-boost/core';
+import { loadPlugins } from './plugins.js';
 import { sync, type SyncResult } from './sync.js';
 
 const DEFAULT_MCP = {
@@ -12,9 +13,9 @@ const DEFAULT_MCP = {
 } as const;
 
 function defaultConfig(root: string): Config {
-  const detected = agents.filter((a) => a.detect(root));
+  const detected = agents.filter((a) => a.detect(root)).map((a) => a.id);
   return configSchema.parse({
-    agents: (detected.length > 0 ? detected : agents).map((a) => a.id),
+    agents: detected.length > 0 ? detected : [claudeCode.id],
     mcp: DEFAULT_MCP,
   });
 }
@@ -73,7 +74,9 @@ export async function install(root: string, options: { yes: boolean }): Promise<
   if (!existsSync(join(root, 'package.json'))) {
     throw new Error('No package.json here. Run nest-boost from your project root.');
   }
-  const initial = loadConfig(root) ?? defaultConfig(root);
+  const existing = loadConfig(root);
+  await loadPlugins(root, existing?.plugins);
+  const initial = existing ?? defaultConfig(root);
   if (!options.yes && !process.stdin.isTTY) {
     throw new Error('Not an interactive terminal. Pass --yes to accept the defaults.');
   }
@@ -85,8 +88,9 @@ export async function install(root: string, options: { yes: boolean }): Promise<
   return result;
 }
 
-export function update(root: string): SyncResult {
+export async function update(root: string): Promise<SyncResult> {
   const config = loadConfig(root);
   if (!config) throw new Error('No nest-boost.json here. Run `nest-boost install` first.');
+  await loadPlugins(root, config.plugins);
   return sync(root, config);
 }

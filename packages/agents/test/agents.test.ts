@@ -1,21 +1,63 @@
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { expect, it } from 'vitest';
-import { claudeCode, getAgent } from '../src/index.js';
+import { dirname, join } from 'node:path';
+import { afterEach, beforeEach, expect, it } from 'vitest';
+import { agents, claudeCode, getAgent, junie, registerAgent } from '../src/index.js';
 
-it('looks agents up by id', () => {
+let root: string;
+beforeEach(() => {
+  root = mkdtempSync(join(tmpdir(), 'nest-boost-agents-'));
+});
+afterEach(() => rmSync(root, { recursive: true, force: true }));
+
+function write(path: string) {
+  mkdirSync(dirname(join(root, path)), { recursive: true });
+  writeFileSync(join(root, path), '');
+}
+
+it('looks agents up by id and registers new ones once', () => {
   expect(getAgent('claude-code')).toBe(claudeCode);
-  expect(() => getAgent('nope')).toThrow(/Unknown agent "nope".*claude-code/);
+  expect(() => getAgent('mine')).toThrow(/Unknown agent "mine".*claude-code/);
+  const mine = { id: 'mine', displayName: 'Mine', detect: () => false };
+  registerAgent(mine);
+  expect(getAgent('mine')).toBe(mine);
+  expect(() => registerAgent(mine)).toThrow(/already registered/);
 });
 
-it('detects Claude Code from its project files', () => {
-  const root = mkdtempSync(join(tmpdir(), 'nest-boost-agents-'));
-  try {
-    expect(claudeCode.detect(root)).toBe(false);
-    mkdirSync(join(root, '.claude'));
-    expect(claudeCode.detect(root)).toBe(true);
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
+it.each([
+  ['CLAUDE.md', ['claude-code']],
+  ['.cursor/rules/a.mdc', ['cursor']],
+  ['.codex/config.toml', ['codex']],
+  ['.github/copilot-instructions.md', ['copilot']],
+  ['.junie/guidelines.md', ['junie']],
+  // Used by many projects and agents, so they identify none.
+  ['.github/workflows/ci.yml', []],
+  ['AGENTS.md', []],
+])('%s identifies %j', (path, expected) => {
+  write(path);
+  expect(agents.filter((a) => a.detect(root)).map((a) => a.id)).toEqual(expected);
+});
+
+it.each([
+  [[], 'CLAUDE.md'],
+  [['app/AGENTS.md'], 'AGENTS.md'],
+  [['app/AGENTS.md', 'app/CLAUDE.md'], 'CLAUDE.md'],
+  [['app/AGENTS.md', 'app/.claude/CLAUDE.md'], 'CLAUDE.md'],
+  [['app/AGENTS.md', 'CLAUDE.md', '.git/HEAD'], 'CLAUDE.md'],
+  // Outside a repository, files above the project are not part of it.
+  [['app/AGENTS.md', 'CLAUDE.md'], 'AGENTS.md'],
+])('with %j, Claude Code reads %s', (files, expected) => {
+  mkdirSync(join(root, 'app'));
+  files.forEach(write);
+  expect(claudeCode.supportsGuidelines?.(join(root, 'app'))).toEqual({ file: expected });
+});
+
+it.each([
+  [[], 'AGENTS.md'],
+  [['.junie/guidelines.md'], '.junie/guidelines.md'],
+  [['.junie/guidelines.md', 'AGENTS.md'], 'AGENTS.md'],
+  [['.junie/AGENTS.md', 'AGENTS.md'], '.junie/AGENTS.md'],
+])('with %j, Junie reads %s', (files, expected) => {
+  files.forEach(write);
+  expect(junie.supportsGuidelines?.(root)).toEqual({ file: expected });
 });

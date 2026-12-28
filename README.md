@@ -2,16 +2,25 @@
 
 Helps AI coding agents write better NestJS code. Inspired by [Laravel Boost](https://laravel.com/docs/boost).
 
-**Status:** early development, not on npm yet. `install`, `update` and the first MCP tools work for Claude Code.
+**Status:** early development, not on npm yet. `install`, `update` and the first MCP tools work for Claude Code, Cursor, Codex, GitHub Copilot and Junie.
 
 ## What `install` writes
 
-| File                             | Content                                                                                |
-| -------------------------------- | -------------------------------------------------------------------------------------- |
-| `nest-boost.json`                | Your choices                                                                           |
-| `CLAUDE.md`                      | Guidelines, inside a `<nest-boost-guidelines>` block. The rest of the file stays yours |
-| `.claude/skills/<name>/SKILL.md` | Skills matching your dependencies                                                      |
-| `.mcp.json`                      | The `nest-boost` server entry                                                          |
+Your choices go in `nest-boost.json`. Each agent you select gets:
+
+| Agent          | Guidelines  | Skills           | MCP server            |
+| -------------- | ----------- | ---------------- | --------------------- |
+| Claude Code    | `CLAUDE.md` | `.claude/skills` | `.mcp.json`           |
+| Cursor         | `AGENTS.md` | `.agents/skills` | `.cursor/mcp.json`    |
+| Codex          | `AGENTS.md` | `.agents/skills` | `.codex/config.toml`  |
+| GitHub Copilot | `AGENTS.md` | `.agents/skills` | `.mcp.json`           |
+| Junie          | `AGENTS.md` | `.agents/skills` | `.junie/mcp/mcp.json` |
+
+- Guidelines go inside a `<nest-boost-guidelines>` block. The rest of the file stays yours.
+- Claude Code uses `AGENTS.md` if you have that file and no `CLAUDE.md`. Junie uses `.junie/AGENTS.md` or `.junie/guidelines.md` if you already have one.
+- Codex, Copilot and Junie load project MCP servers only in folders you have trusted.
+
+For another agent, see [Adding an agent](docs/adding-an-agent.md).
 
 `nest-boost update` refreshes these after dependency upgrades. To replace a built-in, add a file with the same path under `.ai/guidelines/` or `.ai/skills/`.
 

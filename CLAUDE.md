@@ -64,13 +64,13 @@ export interface Agent {
   id: string;                         // 'claude-code'
   displayName: string;
   detect(projectRoot: string): boolean;
-  supportsGuidelines?(): GuidelinesTarget;  // e.g. { file: 'CLAUDE.md' }
+  supportsGuidelines?(projectRoot: string): GuidelinesTarget;  // e.g. { file: 'CLAUDE.md' }
   supportsMcp?(): McpTarget;                // e.g. { file: '.mcp.json', format: 'json' }
   supportsSkills?(): SkillsTarget;          // e.g. { dir: '.claude/skills' }
 }
 ```
 
-Expose `registerAgent(agent)` for third parties.
+Third parties add agents with `registerAgent(agent)`, from a plugin listed under `plugins` in `nest-boost.json`. See `docs/adding-an-agent.md`.
 
 ### 4.3 Managed marker block
 

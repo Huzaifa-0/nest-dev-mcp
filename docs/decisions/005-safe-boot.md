@@ -6,7 +6,10 @@ The brief suggested overriding known risky providers: queue consumers, scheduler
 
 The app is loaded in a child process, so its console output cannot corrupt the protocol and a crash cannot stop the server. The result is cached until the build output changes.
 
-One private NestJS step is replaced: `DependenciesScanner.applyApplicationProviders`. NestJS 11 and 12 use it to check global guards and similar, which rejects valid ones that preview mode has not constructed. The fixtures cover this case.
+Two private NestJS steps are skipped. The fixtures cover both on every version.
+
+- `DependenciesScanner.applyApplicationProviders`: NestJS 11 and 12 use it to check global guards and similar, which rejects valid ones that preview mode has not constructed.
+- `InstanceLoader.createInstancesOfDependencies`: preview mode still resolves dependencies here, so an app with broken wiring would fail to load. Explaining that is the purpose of `inspect_provider`.
 
 ## Limits
 

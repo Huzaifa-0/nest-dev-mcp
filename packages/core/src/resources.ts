@@ -68,7 +68,8 @@ export function resolveVersion(root: string, name: string): string | undefined {
   }
 }
 
-function projectDependencies(root: string): Record<string, string> {
+/** Direct dependencies, without those of parent folders. */
+export function projectDependencies(root: string): Record<string, string> {
   const file = join(root, 'package.json');
   const pkg = parseJsonObject(readText(file) ?? '{}', file);
   return {

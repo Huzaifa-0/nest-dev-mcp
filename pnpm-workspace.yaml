@@ -2,7 +2,8 @@ packages:
   - packages/*
   - examples/*
   - packages/mcp/test/fixtures/*
-# Not needed: esbuild ships its binary as an optional dependency, Nest 10 only prints a banner.
+# Not needed: esbuild and msgpackr ship binaries as optional dependencies, Nest 10 only prints a banner.
 allowBuilds:
   esbuild: false
   '@nestjs/core': false
+  msgpackr-extract: false

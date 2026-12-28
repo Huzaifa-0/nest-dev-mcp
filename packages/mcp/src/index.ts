@@ -2,12 +2,37 @@ import { McpServer } from '@modelcontextprotocol/server';
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
 import { z } from 'zod';
 import { createInspector } from './app.js';
-import { lastError } from './logs.js';
+import { databaseSchema } from './database.js';
+import { lastError, readLogs } from './logs.js';
 import { redact } from './redact.js';
+import type { ProviderInfo } from './snapshot.js';
 
 const NO_LOG =
   'No log found. Errors are recorded once the app runs with NestBoostLogger from ' +
   '"@nest-boost/cli/logger" passed to NestFactory.create(AppModule, { logger }).';
+
+const MAX_PROVIDERS = 10;
+
+/** Exact matches win over partial ones. */
+function findProviders(all: ProviderInfo[], name: string) {
+  const wanted = name.toLowerCase();
+  const exact = all.filter((p) => p.name.toLowerCase() === wanted);
+  const found = exact.length > 0 ? exact : all.filter((p) => p.name.toLowerCase().includes(wanted));
+  if (found.length === 0) throw new Error(`No provider or controller matches "${name}".`);
+  if (found.length > MAX_PROVIDERS) {
+    return { hint: 'Many matches. Use a full name.', names: found.map((p) => p.name) };
+  }
+  return {
+    providers: found.map((provider) => ({
+      ...provider,
+      usedBy: all
+        .filter((p) =>
+          p.dependencies.some((d) => d.name === provider.name && d.from === provider.module),
+        )
+        .map((p) => `${p.module}: ${p.name}`),
+    })),
+  };
+}
 
 async function reply(produce: () => unknown) {
   try {
@@ -61,6 +86,75 @@ export function serve(root: string): void {
           const { snapshot, warning } = await inspect();
           return { warning, nestVersion: snapshot.nestVersion, modules: snapshot.modules };
         }),
+    );
+
+    server.registerTool(
+      'inspect_provider',
+      {
+        description:
+          'Show how a provider or controller of this NestJS app is wired: module, scope, dependencies and what uses it. ' +
+          'A dependency with "from": null cannot be resolved, which is the cause of "Nest can\'t resolve dependencies". ' +
+          'Reads the compiled app.',
+        inputSchema: z.object({
+          name: z.string().min(1).describe('Class name or injection token, or part of one'),
+        }),
+        annotations,
+      },
+      ({ name }) =>
+        reply(async () => {
+          const { snapshot, warning } = await inspect();
+          return { warning, ...findProviders(snapshot.providers, name) };
+        }),
+    );
+
+    server.registerTool(
+      'list_event_handlers',
+      {
+        description:
+          'List what runs in this NestJS app besides HTTP routes: @OnEvent, message and event patterns, ' +
+          'queue processors, cron jobs, WebSocket messages and CQRS handlers. Reads the compiled app.',
+        inputSchema: z.object({
+          contains: z.string().optional().describe('Only entries containing this text'),
+        }),
+        annotations,
+      },
+      ({ contains }) =>
+        reply(async () => {
+          const { snapshot, warning } = await inspect();
+          const text = contains?.toLowerCase();
+          const handlers = snapshot.handlers.filter(
+            (h) => !text || JSON.stringify(h).toLowerCase().includes(text),
+          );
+          return { warning, handlers };
+        }),
+    );
+
+    server.registerTool(
+      'database_schema',
+      {
+        description:
+          'Show the tables or collections this app defines with TypeORM, Mongoose or Prisma: columns, relations and indexes. ' +
+          'Read from the code without connecting, so the real database can differ if migrations are pending.',
+        inputSchema: z.object({
+          table: z.string().optional().describe('Only tables or entities whose name contains this'),
+        }),
+        annotations,
+      },
+      ({ table }) => reply(() => databaseSchema(root, inspect, table)),
+    );
+
+    server.registerTool(
+      'read_logs',
+      {
+        description: 'Read what this NestJS app logged recently, newest first.',
+        inputSchema: z.object({
+          level: z.enum(['verbose', 'debug', 'log', 'warn', 'error', 'fatal']).optional(),
+          contains: z.string().optional().describe('Only entries containing this text'),
+          limit: z.number().int().min(1).max(200).default(50),
+        }),
+        annotations,
+      },
+      (filter) => reply(() => readLogs(root, filter) ?? NO_LOG),
     );
 
     server.registerTool(

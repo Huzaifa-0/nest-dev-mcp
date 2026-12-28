@@ -5,7 +5,15 @@ import { call, connect, example, fixture, root, useEntry } from './client.js';
 
 it.each(['auto', 'legacy'] as const)('lists its tools to %s clients', async (mode) => {
   const { tools } = await (await connect(example, mode)).listTools();
-  expect(tools.map((t) => t.name).sort()).toEqual(['last_error', 'list_modules', 'list_routes']);
+  expect(tools.map((t) => t.name).sort()).toEqual([
+    'database_schema',
+    'inspect_provider',
+    'last_error',
+    'list_event_handlers',
+    'list_modules',
+    'list_routes',
+    'read_logs',
+  ]);
 });
 
 it('serves the folder given as an argument, whatever folder it starts in', async () => {

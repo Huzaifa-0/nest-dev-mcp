@@ -5,26 +5,25 @@
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { describeHandlers } from './handlers.js';
+import {
+  asArray,
+  type Class,
+  enhancerName,
+  GLOBAL_TOKEN,
+  methodNames,
+  type NestModule,
+  ownProviders,
+  providerName,
+  reflect,
+  tokenName,
+  type Token,
+  type Wrapper,
+} from './nest.js';
+import { describeProviders } from './providers.js';
+import { describeSchemas } from './schemas.js';
 import type { IntrospectResult, ModuleInfo, RouteInfo, Snapshot } from './snapshot.js';
 
-// Shapes and metadata keys shared by NestJS 10, 11 and 12. The fixtures verify them.
-type Class = { name: string; prototype: object };
-type Token = Class | string | symbol;
-interface Wrapper {
-  metatype?: unknown;
-  instance?: unknown;
-  /** Set for `useExisting`, with the target in `inject`. */
-  isAlias?: boolean;
-  inject?: Token[] | null;
-}
-interface NestModule {
-  metatype: Class;
-  isGlobal: boolean;
-  imports: Set<NestModule>;
-  controllers: Map<Token, { metatype: Class }>;
-  providers: Map<Token, Wrapper>;
-  exports: Set<Token>;
-}
 interface RouteTree {
   path: string;
   module?: Class;
@@ -46,23 +45,6 @@ const PARAM_SOURCES: Record<string, string> = {
   10: 'host',
   12: 'rawBody',
 };
-const INTERNAL_PROVIDERS = new Set(['ModuleRef', 'ApplicationConfig']);
-
-const reflect = Reflect as unknown as {
-  getMetadata(key: string, target: object, property?: string): unknown;
-};
-
-const tokenName = (token: Token): string =>
-  typeof token === 'function' ? (token as Class).name : String(token);
-
-/** Enhancers are given as classes or instances. */
-const enhancerName = (value: unknown): string =>
-  typeof value === 'function'
-    ? value.name
-    : ((value as object | null)?.constructor?.name ?? String(value));
-
-const asArray = <T>(value: T | T[] | undefined): T[] =>
-  value === undefined ? [] : Array.isArray(value) ? value : [value];
 
 function joinPath(...parts: string[]): string {
   return `/${parts
@@ -93,22 +75,6 @@ function modulePrefixes(modules: NestModule[]): Map<Class, string> {
     }
   }
   return prefixes;
-}
-
-/** Method names in declaration order, including inherited ones. */
-function methodNames(controller: Class): string[] {
-  const names = new Set<string>();
-  for (
-    let proto: object | null = controller.prototype;
-    proto && proto !== Object.prototype;
-    proto = Object.getPrototypeOf(proto)
-  ) {
-    for (const name of Object.getOwnPropertyNames(proto)) {
-      const value: unknown = Object.getOwnPropertyDescriptor(proto, name)?.value;
-      if (name !== 'constructor' && typeof value === 'function') names.add(name);
-    }
-  }
-  return [...names];
 }
 
 function describeParams(controller: Class, method: string): RouteInfo['params'] {
@@ -177,8 +143,6 @@ function describeRoutes(modules: NestModule[], methods: Record<number, string>):
   return routes;
 }
 
-const GLOBAL_TOKEN = /^APP_(GUARD|PIPE|INTERCEPTOR|FILTER)\b/;
-
 function describeModule(module: NestModule): ModuleInfo {
   return {
     name: module.metatype.name,
@@ -187,16 +151,13 @@ function describeModule(module: NestModule): ModuleInfo {
       .map((m) => m.metatype.name)
       .filter((name) => name !== 'InternalCoreModule'),
     controllers: [...module.controllers.values()].map((c) => c.metatype.name),
-    providers: [...module.providers.keys()]
-      .filter((token) => token !== module.metatype && !INTERNAL_PROVIDERS.has(tokenName(token)))
-      // Nest appends a random id to APP_* tokens.
-      .map((token) => GLOBAL_TOKEN.exec(tokenName(token))?.[0] ?? tokenName(token)),
+    providers: ownProviders(module).map(([token]) => providerName(token)),
     exports: [...module.exports].map(tokenName),
   };
 }
 
 function globalName({ isAlias, inject, metatype, instance }: Wrapper): string {
-  if (isAlias && inject?.[0]) return tokenName(inject[0]);
+  if (isAlias && inject?.[0]) return tokenName(inject[0] as Token);
   return enhancerName(metatype ?? instance);
 }
 
@@ -214,9 +175,12 @@ async function introspect(entry: string, exportName: string): Promise<Snapshot> 
     throw new Error(`${entry} does not export "${exportName}". Set mcp.exportName.`);
   }
 
-  // NestJS 11 and 12 check that global enhancers have their method, e.g. canActivate. Preview mode
-  // never constructs them, so a valid guard that defines it as an arrow property would be refused.
-  // We list global enhancers from the module graph and do not need them applied.
+  // We only need the module graph. Two private steps after building it are skipped:
+  // - Resolving dependencies. It fails on broken wiring, which is what inspect_provider explains.
+  // - Applying global enhancers. NestJS 11 and 12 check that each has its method, e.g. canActivate,
+  //   and preview mode never constructs them, so a guard using an arrow property would be refused.
+  const { InstanceLoader } = await load(join(dirname(corePath), 'injector/instance-loader.js'));
+  InstanceLoader.prototype.createInstancesOfDependencies = async () => {};
   const { DependenciesScanner } = await load(join(dirname(corePath), 'scanner.js'));
   DependenciesScanner.prototype.applyApplicationProviders = () => {};
 
@@ -226,7 +190,7 @@ async function introspect(entry: string, exportName: string): Promise<Snapshot> 
     logger: false,
     abortOnError: false,
   });
-  const all: NestModule[] = [...app.get(core.ModulesContainer).values()];
+  const all: NestModule[] = [...app.container.getModules().values()];
   const modules = all.filter((m) => m.metatype.name !== 'InternalCoreModule');
 
   return {
@@ -239,6 +203,9 @@ async function introspect(entry: string, exportName: string): Promise<Snapshot> 
       }),
     ),
     modules: modules.map(describeModule),
+    providers: modules.flatMap(describeProviders),
+    handlers: modules.flatMap(describeHandlers),
+    schemas: await describeSchemas(modules, require),
   };
 }
 

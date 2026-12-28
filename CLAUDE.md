@@ -137,7 +137,7 @@ Ship `NestBoostLogger` (implements `LoggerService`) that tees to `.nest-boost/lo
 
 - `docs-index` package builds chunks from the official NestJS docs repo plus selected ecosystem docs, each tagged with `package` and `versionRange`.
 - Embeddings stored in a static file (SQLite with a vector extension, or a flat JSON/Parquet index) shipped with the package or downloaded on first use.
-- Keep the embedding provider pluggable. Offline-capable fallback: BM25 keyword search.
+- v1 ships BM25 keyword search over the NestJS docs only. Embeddings and ecosystem docs come later. See `docs/decisions/010-docs-search.md`.
 
 ## 8. Build order (milestones)
 

@@ -38,6 +38,29 @@ You get only what matches your installed versions:
 | Configuration  | `@nestjs/config` 3, 4 and 12                                                         |
 | Authentication | `@nestjs/jwt`, `@nestjs/passport`, `@nestjs/authentication`, `@nestjs/authorization` |
 
+## Project rules
+
+Conventions of your team live in `.ai/rules/*.md`, each with the files it applies to:
+
+```md
+---
+paths:
+  - src/**/*.service.ts
+---
+
+# Transactions
+
+Services open transactions, repositories never do.
+```
+
+`.ai/rules/index.md` lists them, and the generated guidelines tell agents to check it before editing. Ways to add a rule:
+
+- Tell your agent about a convention. It saves it with `record_rule`. Recording the same title again adds to that file and removes nothing.
+- Ask it to infer your conventions. A skill has it study the code and record only what you confirm.
+- Write the file yourself, then run `nest-boost update` to refresh the index.
+
+Set `"rules": false` in `nest-boost.json` to turn this off.
+
 ## MCP tools
 
 | Tool                  | Returns                                                                           |
@@ -49,16 +72,22 @@ You get only what matches your installed versions:
 | `database_schema`     | Tables or collections defined with TypeORM, Mongoose or Prisma                    |
 | `database_query`      | Rows from one read-only query. Off by default, see below                          |
 | `get_config`          | Variable names in your `.env` files, and which are empty or missing               |
+| `search_docs`         | Sections of the official NestJS docs for your installed version                   |
+| `record_rule`         | Saves a team convention to `.ai/rules`, see below                                 |
 | `read_logs`           | Recent log entries, filtered by level or text                                     |
 | `last_error`          | The latest error your app logged, with its stack                                  |
 
-All except the log, query and config tools read your **compiled** app, so build it first (`nest build`, or `nest start --watch`). They look for the compiled `mcp.entry` in `dist/`. If yours is elsewhere, set `mcp.entry` to the `.js` file. Prisma schemas are read from the `.prisma` files and need no build.
+The route, module, provider, handler and schema tools read your **compiled** app, so build it first (`nest build`, or `nest start --watch`). They look for the compiled `mcp.entry` in `dist/`. If yours is elsewhere, set `mcp.entry` to the `.js` file. Prisma schemas are read from the `.prisma` files and need no build.
 
 The app's modules are loaded, but no provider is created, so nothing connects to a database or starts a job. Code at the top level of your files, and inside `forRoot()` calls, does run. See [decision 005](docs/decisions/005-safe-boot.md).
 
 `database_schema` shows what your code defines, not what the database contains. With `forRootAsync()` it cannot see your TypeORM options, so it says that it assumed default naming. Mongoose schemas from `forFeatureAsync()` are listed as not read.
 
 Anything set in `main.ts`, such as a global prefix or `useGlobalGuards()`, is not visible to `list_routes`.
+
+### Searching the docs
+
+`search_docs` works offline: the docs for NestJS 10, 11 and 12 ship with the package. It matches keywords, not meaning, so "limit requests per minute" can miss the page on rate limiting. The agent can ask for another version, for example before an upgrade. See [decision 010](docs/decisions/010-docs-search.md).
 
 ### Letting the agent query your database
 
@@ -105,8 +134,10 @@ pnpm lint
 pnpm typecheck
 ```
 
+To update the NestJS docs, change the commit in `packages/docs-index/src/refresh.ts`, run `pnpm --filter @nest-boost/docs-index refresh`, then the tests.
+
 The project brief is in [CLAUDE.md](CLAUDE.md), design decisions in [docs/decisions](docs/decisions).
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). The bundled NestJS documentation is © Kamil Myśliwiec, also [MIT](packages/docs-index/data/LICENSE).

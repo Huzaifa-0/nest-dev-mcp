@@ -13,6 +13,13 @@
     "copilot"
   ],
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Huzaifa-0/nest-boost.git",
+    "directory": "packages/agents"
+  },
+  "homepage": "https://github.com/Huzaifa-0/nest-boost#readme",
+  "bugs": "https://github.com/Huzaifa-0/nest-boost/issues",
   "type": "module",
   "engines": {
     "node": ">=20.12"

@@ -1,6 +1,6 @@
 {
   "name": "@nest-boost/docs-index",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Offline keyword search over the NestJS documentation, by major version",
   "keywords": [
     "nestjs",

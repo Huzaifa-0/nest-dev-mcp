@@ -1,6 +1,6 @@
 {
   "name": "@nest-boost/core",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Shared types, config, file writers and resource discovery for nest-boost",
   "keywords": [
     "nestjs",

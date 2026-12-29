@@ -1,6 +1,6 @@
 {
   "name": "@nest-boost/resources",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Guidelines and skills shipped with nest-boost",
   "keywords": [
     "nestjs",

@@ -15,7 +15,7 @@ export const fixture = (path: string) => at(`./fixtures/${path}`);
 export let root: string;
 let client: Client | undefined;
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), 'nest-boost-mcp-'));
+  root = mkdtempSync(join(tmpdir(), 'nest-dev-mcp-mcp-'));
 });
 afterEach(async () => {
   await client?.close();
@@ -48,4 +48,4 @@ export async function call(name: string, args: Record<string, unknown> = {}) {
 }
 
 export const useEntry = (entry: string) =>
-  writeFileSync(join(root, 'nest-boost.json'), JSON.stringify({ agents: [], mcp: { entry } }));
+  writeFileSync(join(root, 'nest-dev-mcp.json'), JSON.stringify({ agents: [], mcp: { entry } }));

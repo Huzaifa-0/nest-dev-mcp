@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { parseJsonObject, readText } from '@nest-boost/core';
+import { parseJsonObject, readText } from '@nest-dev-mcp/core';
 
 export interface PrismaBlock {
   kind: string;

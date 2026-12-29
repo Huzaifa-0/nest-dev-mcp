@@ -2,7 +2,7 @@ import { createRequire } from 'node:module';
 import { McpServer } from '@modelcontextprotocol/server';
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
 import { z } from 'zod';
-import { applyChanges, loadConfig, planRule, planRulesIndex } from '@nest-boost/core';
+import { applyChanges, loadConfig, planRule, planRulesIndex } from '@nest-dev-mcp/core';
 import { createInspector } from './app.js';
 import { databaseSchema } from './database.js';
 import { searchNestDocs } from './docs.js';
@@ -15,8 +15,8 @@ import type { ProviderInfo } from './snapshot.js';
 const { version } = createRequire(import.meta.url)('../package.json') as { version: string };
 
 const NO_LOG =
-  'No log found. Errors are recorded once the app runs with NestBoostLogger from ' +
-  '"@nest-boost/cli/logger" passed to NestFactory.create(AppModule, { logger }).';
+  'No log found. Errors are recorded once the app runs with DevMcpLogger from ' +
+  '"nest-dev-mcp/logger" passed to NestFactory.create(AppModule, { logger }).';
 
 const MAX_PROVIDERS = 10;
 
@@ -72,12 +72,12 @@ async function reply(produce: () => unknown) {
 export { createInspector } from './app.js';
 export { checkDatabase } from './query.js';
 
-/** Serves the nest-boost tools for the project at `root` over stdio. */
+/** Serves the nest-dev-mcp tools for the project at `root` over stdio. */
 export function serve(root: string): void {
   const inspect = createInspector(root);
 
   serveStdio(() => {
-    const server = new McpServer({ name: 'nest-boost', version });
+    const server = new McpServer({ name: 'nest-dev-mcp', version });
     const annotations = { readOnlyHint: true };
 
     server.registerTool(

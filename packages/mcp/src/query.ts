@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import { loadConfig } from '@nest-boost/core';
+import { loadConfig } from '@nest-dev-mcp/core';
 import { runChild } from './child.js';
 import { lookupEnv } from './env.js';
 import type { Query, QueryJob, QueryResult } from './query-worker.js';
@@ -82,13 +82,13 @@ function clean(value: unknown, name = ''): unknown {
 export async function checkDatabase(root: string): Promise<void> {
   const url = lookupEnv(root, loadConfig(root)?.mcp?.database?.urlEnv ?? '') ?? '';
   const isMongo = url.startsWith('mongodb');
-  await databaseQuery(root, isMongo ? { collection: 'nest_boost_check' } : { sql: 'SELECT 1' });
+  await databaseQuery(root, isMongo ? { collection: 'nest_dev_mcp_check' } : { sql: 'SELECT 1' });
 }
 
 export async function databaseQuery(root: string, query: Query) {
   // Read again on every call, so turning it off works at once.
   const settings = loadConfig(root)?.mcp?.database;
-  if (!settings) throw new Error('database_query is off. Set mcp.database in nest-boost.json.');
+  if (!settings) throw new Error('database_query is off. Set mcp.database in nest-dev-mcp.json.');
   if (lookupEnv(root, 'NODE_ENV') === 'production') {
     throw new Error('Refused, because NODE_ENV is "production".');
   }

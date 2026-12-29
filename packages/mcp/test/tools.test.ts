@@ -219,10 +219,10 @@ model Post {\n  id Int @id\n}\n\nenum Role {\n  ADMIN\n}\n`,
 
 it('read_logs filters and limits, newest first', async () => {
   await connect(root);
-  expect((await call('read_logs')).text).toContain('@nest-boost/cli/logger');
+  expect((await call('read_logs')).text).toContain('nest-dev-mcp/logger');
   const line = (level: string, message: string) => JSON.stringify({ level, message });
-  write('.nest-boost/logs.1.ndjson', line('log', 'Oldest'));
-  write('.nest-boost/logs.ndjson', `${line('warn', 'slow query')}\n${line('log', 'started')}\n`);
+  write('.nest-dev-mcp/logs.1.ndjson', line('log', 'Oldest'));
+  write('.nest-dev-mcp/logs.ndjson', `${line('warn', 'slow query')}\n${line('log', 'started')}\n`);
   const messages = async (args: object) =>
     (await call('read_logs', { ...args })).json().map((e: { message: string }) => e.message);
   expect(await messages({})).toEqual(['started', 'slow query', 'Oldest']);

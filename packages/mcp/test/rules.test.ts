@@ -20,7 +20,7 @@ it('records a rule and updates the index', async () => {
 });
 
 it('does not exist when rules are turned off', async () => {
-  writeFileSync(join(root, 'nest-boost.json'), '{"agents":[],"rules":false}');
+  writeFileSync(join(root, 'nest-dev-mcp.json'), '{"agents":[],"rules":false}');
   const client = await connect(root);
   const names = (await client.listTools()).tools.map((t) => t.name);
   expect(names).toContain('list_routes');

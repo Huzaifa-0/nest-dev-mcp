@@ -6,7 +6,7 @@ import { agents, claudeCode, getAgent, junie, registerAgent } from '../src/index
 
 let root: string;
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), 'nest-boost-agents-'));
+  root = mkdtempSync(join(tmpdir(), 'nest-dev-mcp-agents-'));
 });
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 

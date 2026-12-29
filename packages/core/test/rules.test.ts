@@ -1,12 +1,12 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { applyChanges, planRule, planRulesIndex, readText } from '@nest-boost/core';
+import { applyChanges, planRule, planRulesIndex, readText } from '@nest-dev-mcp/core';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 
 let root: string;
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), 'nest-boost-rules-'));
+  root = mkdtempSync(join(tmpdir(), 'nest-dev-mcp-rules-'));
 });
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 

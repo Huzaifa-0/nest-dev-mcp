@@ -73,7 +73,7 @@ export class AuthModule {}
 - Guards run before pipes, so \`request.body\` is not validated or transformed yet.
 - \`switchToHttp()\` is wrong for GraphQL, WebSockets and microservices. Check \`context.getType()\` when a guard serves more than HTTP.
 
-<!-- nest-boost:managed sha256=7294346ce24ef82ac1249b9a84ddfd1e2d93359a8bf2273ab4ac74bb2f50a5ae -->
+<!-- nest-dev-mcp:managed sha256=7294346ce24ef82ac1249b9a84ddfd1e2d93359a8bf2273ab4ac74bb2f50a5ae -->
 ",
   ".claude/skills/nestjs-infer-conventions/SKILL.md": "---
 name: nestjs-infer-conventions
@@ -119,13 +119,13 @@ Pick 3 to 5 files of each kind, from different feature modules. Prefer recently 
 
 Show a numbered list with, for each rule, the files it applies to, the rule in one sentence, and the evidence. Ask which to keep.
 
-For each confirmed rule, call the \`record_rule\` tool of the nest-boost MCP server:
+For each confirmed rule, call the \`record_rule\` tool of the nest-dev-mcp MCP server:
 
 - \`glob\`: the narrowest pattern that fits, such as \`src/**/*.service.ts\`.
 - \`title\`: short. Recording the same title again adds to that rule.
 - \`note\`: what to do and why, with one short example from the codebase if it helps.
 
-If the tool is not available, write \`.ai/rules/<name>.md\` in this form and run \`npx nest-boost update\` to refresh the index:
+If the tool is not available, write \`.ai/rules/<name>.md\` in this form and run \`npx nest-dev-mcp update\` to refresh the index:
 
 \`\`\`md
 ---
@@ -138,7 +138,7 @@ paths:
 Services open transactions, repositories never do. ...
 \`\`\`
 
-<!-- nest-boost:managed sha256=67834367b1c8f2a1484e99cca51aaae59b349f78f63aba991334c9fd34ea485c -->
+<!-- nest-dev-mcp:managed sha256=4415b304652b7e09c5d49806f76a85bb46429208cabff1d77e3059b21beb6404 -->
 ",
   ".claude/skills/nestjs-testing-jest/SKILL.md": "---
 name: nestjs-testing-jest
@@ -195,21 +195,21 @@ await app.init();
 - A global guard: it must be registered as \`{ provide: APP_GUARD, useExisting: AuthGuard }\` with \`AuthGuard\` also in \`providers\`. Then \`.overrideProvider(AuthGuard)\` works. With \`useClass\`, the override has no effect.
 - Keep at least one e2e test with the real guard, so a route left open by mistake is noticed.
 
-<!-- nest-boost:managed sha256=0f74065065d01407f81815f827c4c0cf5ee362ad52e0127aea6dc62f7ebebab2 -->
+<!-- nest-dev-mcp:managed sha256=0f74065065d01407f81815f827c4c0cf5ee362ad52e0127aea6dc62f7ebebab2 -->
 ",
   ".mcp.json": "{
   "mcpServers": {
-    "nest-boost": {
+    "nest-dev-mcp": {
       "command": "node",
       "args": [
-        "node_modules/@nest-boost/cli/dist/index.js",
+        "node_modules/nest-dev-mcp/dist/index.js",
         "mcp"
       ]
     }
   }
 }
 ",
-  "CLAUDE.md": "<nest-boost-guidelines>
+  "CLAUDE.md": "<nest-dev-mcp-guidelines>
 ## NestJS
 
 - Organise code by feature module. A module exports only the providers other modules need.
@@ -230,9 +230,9 @@ await app.init();
 
 - Before editing files, check \`.ai/rules/index.md\` if it exists, and follow the rules listed for those paths.
 - When the user states or confirms a lasting convention, save it with the \`record_rule\` tool.
-</nest-boost-guidelines>
+</nest-dev-mcp-guidelines>
 ",
-  "nest-boost.json": "{
+  "nest-dev-mcp.json": "{
   "agents": [
     "claude-code"
   ],

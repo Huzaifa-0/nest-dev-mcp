@@ -1,4 +1,4 @@
-import type { Major } from '@nest-boost/docs-index';
+import type { Major } from '@nest-dev-mcp/docs-index';
 
 /** A question as an agent or developer would ask it, and the pages that answer it. */
 export type Question = [major: Major, question: string, ...pages: string[]];

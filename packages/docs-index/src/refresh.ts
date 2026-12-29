@@ -1,4 +1,4 @@
-// Rebuilds data/*.json.gz. Run `pnpm --filter @nest-boost/docs-index refresh`, then the tests.
+// Rebuilds data/*.json.gz. Run `pnpm --filter @nest-dev-mcp/docs-index refresh`, then the tests.
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -18,7 +18,7 @@ const COMMITS = {
 };
 
 const data = fileURLToPath(new URL('../data/', import.meta.url));
-const dir = mkdtempSync(join(tmpdir(), 'nest-boost-docs-'));
+const dir = mkdtempSync(join(tmpdir(), 'nest-dev-mcp-docs-'));
 const git = (...args: string[]) => execFileSync('git', ['-C', dir, ...args], { stdio: 'pipe' });
 
 try {

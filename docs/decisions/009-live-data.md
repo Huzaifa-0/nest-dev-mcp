@@ -2,7 +2,7 @@
 
 Status: accepted
 
-Both tools send real data to an AI provider, which the tools so far do not. Neither exists for the agent until the user turns it on in `nest-boost.json`.
+Both tools send real data to an AI provider, which the tools so far do not. Neither exists for the agent until the user turns it on in `nest-dev-mcp.json`.
 
 ## `database_query`
 

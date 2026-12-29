@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { type Agent, BLOCK_START, readText } from '@nest-boost/core';
+import { type Agent, BLOCK_START, readText } from '@nest-dev-mcp/core';
 
 // Sources and the reasons behind each path: docs/decisions/007-agent-files.md
 const AGENTS_MD = 'AGENTS.md';

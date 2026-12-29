@@ -16,7 +16,7 @@ const servers = {
 };
 
 const configure = (mcp: object) =>
-  writeFileSync(join(root, 'nest-boost.json'), JSON.stringify({ agents: [], mcp }));
+  writeFileSync(join(root, 'nest-dev-mcp.json'), JSON.stringify({ agents: [], mcp }));
 const setUrl = (url: string, more = '') =>
   writeFileSync(join(root, '.env'), `DATABASE_URL="${url}"\n${more}`);
 

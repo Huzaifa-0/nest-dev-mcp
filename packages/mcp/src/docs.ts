@@ -1,5 +1,5 @@
-import { resolveVersion } from '@nest-boost/core';
-import { type Major, MAJORS, searchDocs } from '@nest-boost/docs-index';
+import { resolveVersion } from '@nest-dev-mcp/core';
+import { type Major, MAJORS, searchDocs } from '@nest-dev-mcp/docs-index';
 
 // A few code samples are much longer. The link leads to the rest.
 const MAX_SECTION = 5000;

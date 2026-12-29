@@ -19,7 +19,7 @@ import {
 
 let root: string;
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), 'nest-boost-core-'));
+  root = mkdtempSync(join(tmpdir(), 'nest-dev-mcp-core-'));
 });
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 
@@ -32,7 +32,7 @@ function write(path: string, content: string) {
 describe('loadConfig', () => {
   it('returns undefined when missing, fills defaults and keeps unknown keys', () => {
     expect(loadConfig(root)).toBeUndefined();
-    write('nest-boost.json', '{"agents":["claude-code"],"custom":1}');
+    write('nest-dev-mcp.json', '{"agents":["claude-code"],"custom":1}');
     expect(loadConfig(root)).toEqual({
       agents: ['claude-code'],
       guidelines: true,
@@ -43,9 +43,9 @@ describe('loadConfig', () => {
   });
 
   it('reports bad JSON and bad values', () => {
-    write('nest-boost.json', '{');
+    write('nest-dev-mcp.json', '{');
     expect(() => loadConfig(root)).toThrow(/not valid JSON/);
-    write('nest-boost.json', '{"agents":"claude-code"}');
+    write('nest-dev-mcp.json', '{"agents":"claude-code"}');
     expect(() => loadConfig(root)).toThrow(/agents/);
   });
 });
@@ -79,8 +79,8 @@ describe('addMcpServer', () => {
 
 describe('addMcpServerToml', () => {
   const add = (existing?: string) =>
-    addMcpServerToml(existing, 'nest-boost', { command: 'node', args: ['x.js', 'mcp'] }, 'f');
-  const table = '[mcp_servers.nest-boost]\ncommand = "node"\nargs = [ "x.js", "mcp" ]\n';
+    addMcpServerToml(existing, 'nest-dev-mcp', { command: 'node', args: ['x.js', 'mcp'] }, 'f');
+  const table = '[mcp_servers.nest-dev-mcp]\ncommand = "node"\nargs = [ "x.js", "mcp" ]\n';
 
   it('creates the file, or appends and keeps the rest byte for byte', () => {
     expect(add()).toBe(table);
@@ -91,9 +91,9 @@ describe('addMcpServerToml', () => {
   });
 
   it.each([
-    '[mcp_servers."nest-boost"]\ncommand = "custom"\n',
-    'mcp_servers.nest-boost.command = "custom"\n',
-    'mcp_servers = { nest-boost = { command = "custom" } }\n',
+    '[mcp_servers."nest-dev-mcp"]\ncommand = "custom"\n',
+    'mcp_servers.nest-dev-mcp.command = "custom"\n',
+    'mcp_servers = { nest-dev-mcp = { command = "custom" } }\n',
   ])('leaves an existing entry alone: %s', (existing) => {
     expect(add(existing)).toBe(existing);
   });

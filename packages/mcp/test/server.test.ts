@@ -110,14 +110,14 @@ it('picks up rebuilds and warns about stale ones', async () => {
 describe('last_error', () => {
   it('explains the setup when nothing is recorded', async () => {
     await connect(root);
-    expect((await call('last_error')).text).toContain('@nest-boost/cli/logger');
+    expect((await call('last_error')).text).toContain('nest-dev-mcp/logger');
   });
 
   it('returns the newest error, skipping other levels and broken lines', async () => {
-    mkdirSync(join(root, '.nest-boost'));
+    mkdirSync(join(root, '.nest-dev-mcp'));
     const line = (level: string, message: string) => JSON.stringify({ level, message });
     writeFileSync(
-      join(root, '.nest-boost/logs.ndjson'),
+      join(root, '.nest-dev-mcp/logs.ndjson'),
       [line('error', 'old'), line('fatal', 'new'), line('log', 'fine'), '{"level":"err'].join('\n'),
     );
     await connect(root);

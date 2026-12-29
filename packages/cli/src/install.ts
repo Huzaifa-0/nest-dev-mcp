@@ -1,8 +1,8 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import * as p from '@clack/prompts';
-import { agents, claudeCode } from '@nest-boost/agents';
-import { type Config, configSchema, loadConfig, resolveVersion } from '@nest-boost/core';
+import { agents, claudeCode } from '@nest-dev-mcp/agents';
+import { type Config, configSchema, loadConfig, resolveVersion } from '@nest-dev-mcp/core';
 import { loadPlugins } from './plugins.js';
 import { sync, type SyncResult } from './sync.js';
 
@@ -39,7 +39,7 @@ async function promptConfig(root: string, initial: Config): Promise<Config> {
   );
   const features = await ask(
     p.multiselect({
-      message: 'What should nest-boost manage?',
+      message: 'What should nest-dev-mcp manage?',
       options: [
         { value: 'guidelines', label: 'Guidelines' },
         { value: 'skills', label: 'Skills' },
@@ -85,7 +85,7 @@ export async function install(
   options: { yes: boolean },
 ): Promise<SyncResult & { tip?: string | undefined }> {
   if (!existsSync(join(root, 'package.json'))) {
-    throw new Error('No package.json here. Run nest-boost from your project root.');
+    throw new Error('No package.json here. Run nest-dev-mcp from your project root.');
   }
   const existing = loadConfig(root);
   await loadPlugins(root, existing?.plugins);
@@ -96,14 +96,14 @@ export async function install(
   const config = options.yes ? initial : await promptConfig(root, initial);
   const result = sync(root, config, { writeConfig: true });
   if (config.mcp && !existsSync(join(root, config.mcp.entry))) {
-    result.warnings.push(`${config.mcp.entry} does not exist. Set mcp.entry in nest-boost.json.`);
+    result.warnings.push(`${config.mcp.entry} does not exist. Set mcp.entry in nest-dev-mcp.json.`);
   }
   return { ...result, tip: config.skills ? officialSkillsTip(root) : undefined };
 }
 
 export async function update(root: string): Promise<SyncResult> {
   const config = loadConfig(root);
-  if (!config) throw new Error('No nest-boost.json here. Run `nest-boost install` first.');
+  if (!config) throw new Error('No nest-dev-mcp.json here. Run `nest-dev-mcp install` first.');
   await loadPlugins(root, config.plugins);
   return sync(root, config);
 }

@@ -2,11 +2,11 @@
 
 Status: accepted, option A
 
-NestJS has an official module, `@nestjs/mcp` (docs: https://docs.nestjs.com/mcp/overview). It turns provider methods into tools with decorators and serves them over HTTP or stdio. It is made for exposing an application's own features to an assistant. nest-boost inspects an application from the outside.
+NestJS has an official module, `@nestjs/mcp` (docs: https://docs.nestjs.com/mcp/overview). It turns provider methods into tools with decorators and serves them over HTTP or stdio. It is made for exposing an application's own features to an assistant. nest-dev-mcp inspects an application from the outside.
 
 ## Options
 
-**A. The MCP SDK directly (chosen).** `nest-boost mcp` is a small stdio server. It boots the user's compiled app with the user's own NestJS version and reads its structure.
+**A. The MCP SDK directly (chosen).** `nest-dev-mcp mcp` is a small stdio server. It boots the user's compiled app with the user's own NestJS version and reads its structure.
 
 **B. `@nestjs/mcp` inside the user's app.**
 
@@ -15,7 +15,7 @@ NestJS has an official module, `@nestjs/mcp` (docs: https://docs.nestjs.com/mcp/
 - The user has to import a dev tool into `AppModule`. By default the module also serves an HTTP endpoint at `/mcp`, so a mistake could expose introspection in production.
 - By default it collects tools from every module, so ours would mix with the app's own.
 
-**C. `@nestjs/mcp` in a separate nest-boost app that boots the user's app.** This avoids most of B's problems, but every project gets a second copy of NestJS 12, the Node minimum rises from 20.12 to 20.19, and two NestJS versions share one process. In return we get decorators and guards for about ten plain functions.
+**C. `@nestjs/mcp` in a separate nest-dev-mcp app that boots the user's app.** This avoids most of B's problems, but every project gets a second copy of NestJS 12, the Node minimum rises from 20.12 to 20.19, and two NestJS versions share one process. In return we get decorators and guards for about ten plain functions.
 
 ## Which SDK package
 

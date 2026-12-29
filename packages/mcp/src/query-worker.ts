@@ -66,7 +66,7 @@ function readUrl(text: string, port: number) {
 async function postgres({ url, query, maxRows }: QueryJob): Promise<unknown[]> {
   const pg = loadDriver('pg', '@prisma/adapter-pg') ?? missing('pg');
   const { config, schema } = readUrl(url, 5432);
-  const client = new pg.Client({ ...config, application_name: 'nest-boost' });
+  const client = new pg.Client({ ...config, application_name: 'nest-dev-mcp' });
   await client.connect();
   await client.query('BEGIN READ ONLY');
   await client.query(`SET LOCAL statement_timeout = ${TIMEOUT_MS}`);
@@ -80,8 +80,8 @@ async function postgres({ url, query, maxRows }: QueryJob): Promise<unknown[]> {
   const sql = query.sql!;
   if (/^[\s(]*(select|with|values|table)\b/i.test(sql)) {
     // A cursor avoids fetching every row of a large table.
-    await run(`DECLARE nest_boost NO SCROLL CURSOR FOR ${sql}`);
-    return (await run(`FETCH ${maxRows} FROM nest_boost`)).rows;
+    await run(`DECLARE nest_dev_mcp NO SCROLL CURSOR FOR ${sql}`);
+    return (await run(`FETCH ${maxRows} FROM nest_dev_mcp`)).rows;
   }
   return (await run(sql)).rows;
 }

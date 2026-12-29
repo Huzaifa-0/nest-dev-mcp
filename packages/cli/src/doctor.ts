@@ -1,8 +1,8 @@
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { type Config, CONFIG_FILE, loadConfig, readText, resolveVersion } from '@nest-boost/core';
-import { checkDatabase, createInspector } from '@nest-boost/mcp';
+import { type Config, CONFIG_FILE, loadConfig, readText, resolveVersion } from '@nest-dev-mcp/core';
+import { checkDatabase, createInspector } from '@nest-dev-mcp/mcp';
 import { loadPlugins } from './plugins.js';
 import { sync } from './sync.js';
 
@@ -45,7 +45,7 @@ function startServer(root: string): Promise<void> {
     const params = {
       protocolVersion: '2025-06-18',
       capabilities: {},
-      clientInfo: { name: 'nest-boost-doctor', version: '1' },
+      clientInfo: { name: 'nest-dev-mcp-doctor', version: '1' },
     };
     child.stdin.write(
       `${JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params })}\n`,
@@ -78,7 +78,7 @@ async function* checkMcp(root: string, mcp: NonNullable<Config['mcp']>): AsyncGe
       yield fail(`database_query does not work: ${reason(error)}`);
     }
   }
-  if (!existsSync(join(root, '.nest-boost/logs.ndjson'))) {
+  if (!existsSync(join(root, '.nest-dev-mcp/logs.ndjson'))) {
     yield warn(
       'No log yet, so last_error and read_logs are empty. See "Recording errors" in the README.',
     );
@@ -89,7 +89,7 @@ async function* checkMcp(root: string, mcp: NonNullable<Config['mcp']>): AsyncGe
 export async function* doctor(root: string): AsyncGenerator<Check> {
   const version = resolveVersion(root, '@nestjs/core');
   if (!readText(join(root, 'package.json'))) {
-    yield fail('No package.json here. Run nest-boost from your project root.');
+    yield fail('No package.json here. Run nest-dev-mcp from your project root.');
     return;
   }
   if (!version) yield warn('The version of @nestjs/core is unknown. Install your dependencies.');
@@ -99,12 +99,12 @@ export async function* doctor(root: string): AsyncGenerator<Check> {
   let config: Config | undefined;
   try {
     config = loadConfig(root);
-    if (!config) throw new Error(`No ${CONFIG_FILE} here. Run \`nest-boost install\` first.`);
+    if (!config) throw new Error(`No ${CONFIG_FILE} here. Run \`nest-dev-mcp install\` first.`);
     await loadPlugins(root, config.plugins);
     const { changed, warnings } = sync(root, config, { dryRun: true });
     yield ok(`${CONFIG_FILE} is valid. Agents: ${config.agents.join(', ') || 'none'}.`);
     if (changed.length === 0) yield ok('Generated files are up to date.');
-    else yield warn(`Run \`nest-boost update\`. Out of date: ${changed.join(', ')}`);
+    else yield warn(`Run \`nest-dev-mcp update\`. Out of date: ${changed.join(', ')}`);
     for (const warning of warnings) yield warn(warning);
   } catch (error) {
     yield fail(reason(error));

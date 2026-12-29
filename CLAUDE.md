@@ -1,10 +1,10 @@
-# nest-boost — Project Brief for Claude Code
+# nest-dev-mcp — Project Brief for Claude Code
 
 > Drop this file in the repo root as `CLAUDE.md`. It is the source of truth for scope, architecture and build order.
 
 ## 1. Mission
 
-Build **nest-boost**, an open-source dev tool for NestJS, inspired by Laravel Boost. It helps AI coding agents (Claude Code, Cursor, Codex, GitHub Copilot, Junie) write better NestJS code by giving them:
+Build **nest-dev-mcp**, an open-source dev tool for NestJS, inspired by Laravel Boost. It helps AI coding agents (Claude Code, Cursor, Codex, GitHub Copilot, Junie) write better NestJS code by giving them:
 
 1. **Guidelines**: always-loaded conventions, written into `CLAUDE.md` / `AGENTS.md` etc.
 2. **Skills**: on-demand `SKILL.md` modules, installed based on the project's dependencies.
@@ -25,14 +25,14 @@ Reference (how Laravel does it): https://laravel.com/php/docs/boost
 ## 3. Repo layout (pnpm monorepo)
 
 ```
-nest-boost/
+nest-dev-mcp/
 ├─ CLAUDE.md
 ├─ pnpm-workspace.yaml
 ├─ packages/
-│  ├─ core/                  # @nest-boost/core: shared types, config, file writers, resource discovery
-│  ├─ cli/                   # @nest-boost/cli: `nest-boost install|update|mcp|doctor`
-│  ├─ mcp/                   # @nest-boost/mcp: MCP server + tools
-│  ├─ agents/                # @nest-boost/agents: Claude Code, Cursor, Codex, Copilot, Junie adapters
+│  ├─ core/                  # @nest-dev-mcp/core: shared types, config, file writers, resource discovery
+│  ├─ cli/                   # nest-dev-mcp: `nest-dev-mcp install|update|mcp|doctor`
+│  ├─ mcp/                   # @nest-dev-mcp/mcp: MCP server + tools
+│  ├─ agents/                # @nest-dev-mcp/agents: Claude Code, Cursor, Codex, Copilot, Junie adapters
 │  ├─ resources/             # guidelines/*.md, skills/*/SKILL.md (content, versioned)
 │  └─ docs-index/            # builds + ships the searchable docs index
 ├─ examples/
@@ -42,7 +42,7 @@ nest-boost/
 
 ## 4. Core concepts and contracts
 
-### 4.1 Config file: `nest-boost.json` (project root)
+### 4.1 Config file: `nest-dev-mcp.json` (project root)
 
 ```json
 {
@@ -67,16 +67,16 @@ export interface Agent {
 }
 ```
 
-Third parties add agents with `registerAgent(agent)`, from a plugin listed under `plugins` in `nest-boost.json`. See `docs/adding-an-agent.md`.
+Third parties add agents with `registerAgent(agent)`, from a plugin listed under `plugins` in `nest-dev-mcp.json`. See `docs/adding-an-agent.md`.
 
 ### 4.3 Managed marker block
 
 Only write between markers, preserve everything else in the file:
 
 ```
-<nest-boost-guidelines>
+<nest-dev-mcp-guidelines>
 ... generated ...
-</nest-boost-guidelines>
+</nest-dev-mcp-guidelines>
 ```
 
 ### 4.4 Third-party package hook
@@ -84,7 +84,7 @@ Only write between markers, preserve everything else in the file:
 A dependency opts in via its own `package.json`:
 
 ```json
-{ "nest-boost": { "guidelines": "boost/guidelines", "skills": "boost/skills" } }
+{ "nest-dev-mcp": { "guidelines": "boost/guidelines", "skills": "boost/skills" } }
 ```
 
 `install` / `update` scan `node_modules` for this field and offer to publish.
@@ -100,10 +100,10 @@ A dependency opts in via its own `package.json`:
 
 | Command | Behavior |
 |---|---|
-| `nest-boost install` | Interactive (use `@clack/prompts`): detect agents, pick features, write config, guidelines, skills, `.mcp.json`. |
-| `nest-boost update` | Re-resolve versions from `package.json` / lockfile, refresh managed blocks and skills. `--no-discover` skips third-party scan. |
-| `nest-boost mcp` | Start the MCP stdio server (this is what agents launch). |
-| `nest-boost doctor` | Validate config, entry module, MCP boot, and report problems. |
+| `nest-dev-mcp install` | Interactive (use `@clack/prompts`): detect agents, pick features, write config, guidelines, skills, `.mcp.json`. |
+| `nest-dev-mcp update` | Re-resolve versions from `package.json` / lockfile, refresh managed blocks and skills. `--no-discover` skips third-party scan. |
+| `nest-dev-mcp mcp` | Start the MCP stdio server (this is what agents launch). |
+| `nest-dev-mcp doctor` | Validate config, entry module, MCP boot, and report problems. |
 
 Wire `update` to the `postinstall` / `prepare` script optionally.
 
@@ -131,7 +131,7 @@ Wire `update` to the `postinstall` / `prepare` script optionally.
 
 ### Log sink
 
-Ship `NestBoostLogger` (implements `LoggerService`) that tees to `.nest-boost/logs.ndjson` with rotation. `install` adds a snippet to `main.ts` (opt-in) for `app.useLogger(...)`.
+Ship `DevMcpLogger` (implements `LoggerService`) that tees to `.nest-dev-mcp/logs.ndjson` with rotation. `install` adds a snippet to `main.ts` (opt-in) for `app.useLogger(...)`.
 
 ## 7. Docs search
 
@@ -188,5 +188,5 @@ Start with **M0 and M1**:
 
 1. Scaffold the monorepo per section 3 (only `core`, `cli`, `agents`, `resources` and `examples/basic-nest-app` for now).
 2. Implement the marker-block writer in `core` with full tests.
-3. Implement `nest-boost install` for the Claude Code adapter, producing `CLAUDE.md` (managed block), `.mcp.json` and `.claude/skills/`.
+3. Implement `nest-dev-mcp install` for the Claude Code adapter, producing `CLAUDE.md` (managed block), `.mcp.json` and `.claude/skills/`.
 4. Report back with the file tree, test results, and a proposed plan for M2.

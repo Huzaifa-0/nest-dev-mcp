@@ -4,14 +4,14 @@ import { join } from 'node:path';
 import { type FileChange, readText, toLf } from './files.js';
 import type { Resource } from './resources.js';
 
-const STAMP = /\n\n<!-- nest-boost:managed sha256=([0-9a-f]{64}) -->\n?$/;
+const STAMP = /\n\n<!-- nest-dev-mcp:managed sha256=([0-9a-f]{64}) -->\n?$/;
 
 const sha256 = (text: string): string => createHash('sha256').update(text).digest('hex');
 
 /** Marks a skill as generated. The hash lets us tell our own output from a file the user edited. */
 export function stampSkill(raw: string): string {
   const body = toLf(raw).trimEnd();
-  return `${body}\n\n<!-- nest-boost:managed sha256=${sha256(body)} -->\n`;
+  return `${body}\n\n<!-- nest-dev-mcp:managed sha256=${sha256(body)} -->\n`;
 }
 
 export function isUntouched(text: string): boolean {

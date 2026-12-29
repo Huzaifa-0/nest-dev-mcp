@@ -1,8 +1,8 @@
 import { existsSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { dirname, join, relative } from 'node:path';
+import { join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
-import { getAgent } from '@nest-boost/agents';
+import { getAgent } from '@nest-dev-mcp/agents';
 import {
   addMcpServer,
   addMcpServerToml,
@@ -17,15 +17,14 @@ import {
   selectGuidelines,
   selectSkills,
   upsertBlock,
-} from '@nest-boost/core';
+} from '@nest-dev-mcp/core';
 
 // Run the local install directly: no npx, so nothing is fetched from the registry
 // and Windows needs no `cmd /c` wrapper. See docs/decisions/001.
-const CLI_ENTRY = 'node_modules/@nest-boost/cli/dist/index.js';
+const CLI_ENTRY = 'node_modules/nest-dev-mcp/dist/index.js';
 
-const resourcesDir = dirname(
-  createRequire(import.meta.url).resolve('@nest-boost/resources/package.json'),
-);
+// Copied into the package by build.mjs.
+const resourcesDir = fileURLToPath(new URL('../resources', import.meta.url));
 
 const INFER_SKILL = 'nestjs-infer-conventions';
 
@@ -115,13 +114,13 @@ export function sync(
         : [CLI_ENTRY, 'mcp'];
       const entry = { command: 'node', args };
       const add = mcpTarget.format === 'toml' ? addMcpServerToml : addMcpServer;
-      const content = add(readText(path), 'nest-boost', entry, mcpTarget.file);
+      const content = add(readText(path), 'nest-dev-mcp', entry, mcpTarget.file);
       changes.push({ path, content });
     }
   }
 
   if (config.mcp && !existsSync(join(root, CLI_ENTRY))) {
-    warnings.push('The MCP server needs @nest-boost/cli installed as a devDependency here.');
+    warnings.push('The MCP server needs nest-dev-mcp installed as a devDependency here.');
   }
 
   const paths = options.dryRun

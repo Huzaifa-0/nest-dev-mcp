@@ -25,3 +25,8 @@ export interface Agent {
   supportsMcp?(): McpTarget;
   supportsSkills?(): SkillsTarget;
 }
+
+/** The argument a nest-dev-mcp plugin's default export is called with. */
+export interface PluginApi {
+  registerAgent(agent: Agent): void;
+}

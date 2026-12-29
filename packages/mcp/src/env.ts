@@ -1,7 +1,7 @@
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseEnv } from 'node:util';
-import { loadConfig, readText } from '@nest-boost/core';
+import { loadConfig, readText } from '@nest-dev-mcp/core';
 import { isSecretVariable, redact } from './redact.js';
 
 const isExample = (file: string) => /\.(example|sample|template|dist)$/.test(file);

@@ -2,7 +2,7 @@ import { join } from 'node:path';
 import { z } from 'zod';
 import { readText } from './files.js';
 
-export const CONFIG_FILE = 'nest-boost.json';
+export const CONFIG_FILE = 'nest-dev-mcp.json';
 
 // Loose objects: keys we do not know are kept when the file is rewritten.
 export const configSchema = z.looseObject({

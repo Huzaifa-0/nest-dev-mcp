@@ -14,9 +14,9 @@ export interface LogEntry {
   params?: unknown[];
 }
 
-/** Nest's console logger that also records to `.nest-boost/logs.ndjson`. For development only. */
-export class NestBoostLogger extends ConsoleLogger {
-  readonly #dir = join(process.cwd(), '.nest-boost');
+/** Nest's console logger that also records to `.nest-dev-mcp/logs.ndjson`. For development only. */
+export class DevMcpLogger extends ConsoleLogger {
+  readonly #dir = join(process.cwd(), '.nest-dev-mcp');
   #ready = false;
 
   override log(message: unknown, ...rest: unknown[]): void {

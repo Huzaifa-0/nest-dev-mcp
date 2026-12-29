@@ -3,13 +3,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Logger } from '@nestjs/common';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { NestBoostLogger } from '../src/logger.js';
+import { DevMcpLogger } from '../src/logger.js';
 import { lastError } from '../src/logs.js';
 import { redact } from '../src/redact.js';
 
 let root: string;
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), 'nest-boost-log-'));
+  root = mkdtempSync(join(tmpdir(), 'nest-dev-mcp-log-'));
   vi.spyOn(process, 'cwd').mockReturnValue(root);
   vi.spyOn(process.stdout, 'write').mockReturnValue(true);
   vi.spyOn(process.stderr, 'write').mockReturnValue(true);
@@ -20,7 +20,7 @@ afterEach(() => {
 });
 
 it('records message, context and stack the way Nest passes them', () => {
-  Logger.overrideLogger(new NestBoostLogger());
+  Logger.overrideLogger(new DevMcpLogger());
   const logger = new Logger('Cats');
   const error = new Error('boom');
 
@@ -32,13 +32,13 @@ it('records message, context and stack the way Nest passes them', () => {
   expect(lastError(root)).toMatchObject({ message: 'failed', stack: error.stack, context: 'Cats' });
   logger.log('later');
   expect(lastError(root)?.message).toBe('failed');
-  expect(readFileSync(join(root, '.nest-boost/.gitignore'), 'utf8')).toBe('*\n');
+  expect(readFileSync(join(root, '.nest-dev-mcp/.gitignore'), 'utf8')).toBe('*\n');
 });
 
 it('rotates and still finds an error in the older file', () => {
-  const logger = new NestBoostLogger();
+  const logger = new DevMcpLogger();
   logger.error('before rotation');
-  const file = join(root, '.nest-boost/logs.ndjson');
+  const file = join(root, '.nest-dev-mcp/logs.ndjson');
   writeFileSync(file, readFileSync(file, 'utf8') + ' '.repeat(1024 * 1024));
   logger.log('after rotation');
   expect(readFileSync(file, 'utf8')).not.toContain('before rotation');
@@ -48,7 +48,7 @@ it('rotates and still finds an error in the older file', () => {
 it('never throws, even when the entry cannot be written', () => {
   const circular: Record<string, unknown> = {};
   circular.self = circular;
-  expect(() => new NestBoostLogger().error(circular)).not.toThrow();
+  expect(() => new DevMcpLogger().error(circular)).not.toThrow();
 });
 
 it.each([

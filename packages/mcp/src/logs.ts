@@ -1,11 +1,11 @@
 import { join } from 'node:path';
-import { readText } from '@nest-boost/core';
+import { readText } from '@nest-dev-mcp/core';
 import type { LogEntry } from './logger.js';
 
 /** All recorded entries, newest first, or `undefined` without a log. */
 function entries(root: string): LogEntry[] | undefined {
   const files = ['logs.ndjson', 'logs.1.ndjson'].map((name) =>
-    readText(join(root, '.nest-boost', name)),
+    readText(join(root, '.nest-dev-mcp', name)),
   );
   if (files.every((text) => text === undefined)) return undefined;
   return files.flatMap((text) =>

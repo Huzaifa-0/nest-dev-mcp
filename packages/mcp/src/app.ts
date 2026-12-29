@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import { dirname, extname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { loadConfig } from '@nest-boost/core';
+import { loadConfig } from '@nest-dev-mcp/core';
 import { runChild } from './child.js';
 import type { IntrospectResult, Snapshot } from './snapshot.js';
 
@@ -21,7 +21,7 @@ export function findCompiledEntry(root: string, entry: string): string {
   if (found) return found;
   throw new Error(
     `No build output for ${entry} (looked for ${candidates.join(', ')}). ` +
-      'Build the app first, or set mcp.entry in nest-boost.json to the compiled .js file.',
+      'Build the app first, or set mcp.entry in nest-dev-mcp.json to the compiled .js file.',
   );
 }
 

@@ -1,10 +1,10 @@
 import { toLf } from './files.js';
 
-export const BLOCK_START = '<nest-boost-guidelines>';
-export const BLOCK_END = '</nest-boost-guidelines>';
+export const BLOCK_START = '<nest-dev-mcp-guidelines>';
+export const BLOCK_END = '</nest-dev-mcp-guidelines>';
 
 // Markers count only when alone on a line, so prose that mentions them is left alone.
-const MARKER_LINE = /^[ \t]*(<\/?nest-boost-guidelines>)[ \t]*\r?$/gm;
+const MARKER_LINE = /^[ \t]*(<\/?nest-dev-mcp-guidelines>)[ \t]*\r?$/gm;
 
 /**
  * Creates or replaces the managed block, leaving every byte outside it untouched.
@@ -13,7 +13,7 @@ const MARKER_LINE = /^[ \t]*(<\/?nest-boost-guidelines>)[ \t]*\r?$/gm;
 export function upsertBlock(existing: string | undefined, content: string): string {
   const body = toLf(content).trim();
   if (body.match(MARKER_LINE)) {
-    throw new Error('Generated guidelines must not contain nest-boost marker lines');
+    throw new Error('Generated guidelines must not contain nest-dev-mcp marker lines');
   }
   const block = `${BLOCK_START}\n${body}\n${BLOCK_END}`;
   if (existing === undefined || existing.trim() === '') return `${block}\n`;

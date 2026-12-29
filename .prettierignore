@@ -1,5 +1,8 @@
 dist
+packages/cli/data
+packages/cli/resources
 pnpm-lock.yaml
 CLAUDE.md
 .changeset/*.md
 **/__snapshots__
+packages/cli/README.md

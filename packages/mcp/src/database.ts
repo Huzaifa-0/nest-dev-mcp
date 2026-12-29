@@ -1,4 +1,4 @@
-import { projectDependencies } from '@nest-boost/core';
+import { projectDependencies } from '@nest-dev-mcp/core';
 import type { InspectResult } from './app.js';
 import { type PrismaSchema, readPrismaSchema } from './prisma.js';
 import { redact } from './redact.js';

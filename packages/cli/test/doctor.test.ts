@@ -12,7 +12,7 @@ const example = fileURLToPath(new URL('../../../examples/basic-nest-app/', impor
 
 let root: string;
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), 'nest-boost-doctor-'));
+  root = mkdtempSync(join(tmpdir(), 'nest-dev-mcp-doctor-'));
   for (const item of ['package.json', 'src', 'dist']) {
     cpSync(join(example, item), join(root, item), { recursive: true });
   }
@@ -34,15 +34,15 @@ it('accepts a working project and changes nothing', () => {
   expect(status).toBe(0);
 
   writeFileSync(join(root, 'CLAUDE.md'), 'mine');
-  expect(run('doctor').stdout).toMatch(/warn +Run `nest-boost update`.*CLAUDE\.md/);
+  expect(run('doctor').stdout).toMatch(/warn +Run `nest-dev-mcp update`.*CLAUDE\.md/);
   expect(readFileSync(join(root, 'CLAUDE.md'), 'utf8')).toBe('mine');
 });
 
 it('explains what is broken, all at once', () => {
-  expect(run('doctor').stdout).toContain('Run `nest-boost install` first');
+  expect(run('doctor').stdout).toContain('Run `nest-dev-mcp install` first');
   rmSync(join(root, 'dist'), { recursive: true });
   const mcp = { database: { urlEnv: 'MISSING_URL' } };
-  writeFileSync(join(root, 'nest-boost.json'), JSON.stringify({ agents: ['nobody'], mcp }));
+  writeFileSync(join(root, 'nest-dev-mcp.json'), JSON.stringify({ agents: ['nobody'], mcp }));
   const { stdout, status } = run('doctor');
   expect(stdout).toMatch(/FAIL +Unknown agent "nobody"/);
   expect(stdout).toMatch(/FAIL +No build output/);

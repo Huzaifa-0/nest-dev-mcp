@@ -42,13 +42,13 @@ Pick 3 to 5 files of each kind, from different feature modules. Prefer recently 
 
 Show a numbered list with, for each rule, the files it applies to, the rule in one sentence, and the evidence. Ask which to keep.
 
-For each confirmed rule, call the `record_rule` tool of the nest-boost MCP server:
+For each confirmed rule, call the `record_rule` tool of the nest-dev-mcp MCP server:
 
 - `glob`: the narrowest pattern that fits, such as `src/**/*.service.ts`.
 - `title`: short. Recording the same title again adds to that rule.
 - `note`: what to do and why, with one short example from the codebase if it helps.
 
-If the tool is not available, write `.ai/rules/<name>.md` in this form and run `npx nest-boost update` to refresh the index:
+If the tool is not available, write `.ai/rules/<name>.md` in this form and run `npx nest-dev-mcp update` to refresh the index:
 
 ```md
 ---

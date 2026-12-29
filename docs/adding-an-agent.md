@@ -19,7 +19,7 @@ export default ({ registerAgent }) => {
 };
 ```
 
-List it in `nest-boost.json`, then run `nest-boost install` to choose the agent:
+List it in `nest-dev-mcp.json`, then run `nest-dev-mcp install` to choose the agent:
 
 ```json
 {
@@ -45,15 +45,15 @@ Leave out what the agent does not support. Paths are relative to the project. Ag
 
 `supportsMcp` also takes:
 
-- `format`: `json` adds the server under `mcpServers`, `toml` adds a `[mcp_servers.nest-boost]` table.
+- `format`: `json` adds the server under `mcpServers`, `toml` adds a `[mcp_servers.nest-dev-mcp]` table.
 - `projectRoot`: what the agent expands to the project folder, such as `${workspaceFolder}`. Set it if the agent does not start servers in that folder.
 
 ## Publishing one
 
-For TypeScript, import the types from `@nest-boost/agents`:
+For TypeScript, import the types from `nest-dev-mcp`:
 
 ```ts
-import type { PluginApi } from '@nest-boost/agents';
+import type { PluginApi } from 'nest-dev-mcp';
 
 export default ({ registerAgent }: PluginApi) => {
   // ...

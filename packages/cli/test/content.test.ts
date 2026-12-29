@@ -2,14 +2,14 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { type Resource, selectGuidelines, selectSkills } from '@nest-boost/core';
+import { type Resource, selectGuidelines, selectSkills } from '@nest-dev-mcp/core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 const resources = fileURLToPath(new URL('../../resources', import.meta.url));
 
 let root: string;
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), 'nest-boost-content-'));
+  root = mkdtempSync(join(tmpdir(), 'nest-dev-mcp-content-'));
 });
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 

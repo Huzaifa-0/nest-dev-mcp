@@ -3,10 +3,10 @@ import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { install, update } from './install.js';
 
-const HELP = `Usage: nest-boost <command>
+const HELP = `Usage: nest-dev-mcp <command>
 
   install [--yes]   Choose agents and features, then write their files
-  update            Refresh generated files from nest-boost.json
+  update            Refresh generated files from nest-dev-mcp.json
   doctor            Check the setup and explain what is wrong
   mcp [folder]      Start the MCP server on stdio (agents run this)
 `;
@@ -27,7 +27,7 @@ async function main(): Promise<void> {
 
   const root = process.cwd();
   if (command === 'mcp') {
-    const { serve } = await import('@nest-boost/mcp');
+    const { serve } = await import('@nest-dev-mcp/mcp');
     serve(resolve(folder ?? root));
     return;
   }
@@ -53,6 +53,6 @@ async function main(): Promise<void> {
 }
 
 main().catch((error: unknown) => {
-  console.error(`nest-boost: ${error instanceof Error ? error.message : String(error)}`);
+  console.error(`nest-dev-mcp: ${error instanceof Error ? error.message : String(error)}`);
   process.exitCode = 1;
 });

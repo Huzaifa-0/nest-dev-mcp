@@ -1,36 +1,12 @@
 {
-  "name": "@nest-boost/docs-index",
-  "version": "0.1.0",
+  "name": "@nest-dev-mcp/docs-index",
+  "version": "0.0.0",
+  "private": true,
   "description": "Offline keyword search over the NestJS documentation, by major version",
-  "keywords": [
-    "nestjs",
-    "ai",
-    "agents",
-    "mcp",
-    "claude-code",
-    "cursor",
-    "codex",
-    "copilot"
-  ],
   "license": "MIT",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/Huzaifa-0/nest-boost.git",
-    "directory": "packages/docs-index"
-  },
-  "homepage": "https://github.com/Huzaifa-0/nest-boost#readme",
-  "bugs": "https://github.com/Huzaifa-0/nest-boost/issues",
   "type": "module",
   "engines": {
     "node": ">=20.12"
-  },
-  "files": [
-    "dist/index.js",
-    "dist/index.d.ts",
-    "data"
-  ],
-  "publishConfig": {
-    "access": "public"
   },
   "exports": {
     ".": {

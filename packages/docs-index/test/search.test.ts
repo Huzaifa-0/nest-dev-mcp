@@ -1,4 +1,4 @@
-import { searchDocs } from '@nest-boost/docs-index';
+import { searchDocs } from '@nest-dev-mcp/docs-index';
 import { describe, expect, it } from 'vitest';
 import { chunkPage } from '../src/chunk.js';
 import { heldOut, type Question, tuning } from './questions.js';

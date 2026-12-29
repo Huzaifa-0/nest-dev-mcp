@@ -1,39 +1,50 @@
 {
-  "name": "@nest-boost/cli",
+  "name": "nest-dev-mcp",
   "version": "0.1.0",
-  "description": "AI coding guidelines and skills for NestJS projects",
+  "description": "Dev MCP server, guidelines and skills that let AI coding agents see how your NestJS app is really built",
   "keywords": [
     "nestjs",
+    "mcp",
+    "mcp-server",
     "ai",
     "agents",
-    "mcp",
+    "agent-skills",
     "claude-code",
     "cursor",
     "codex",
-    "copilot"
+    "copilot",
+    "gemini-cli",
+    "junie",
+    "laravel-boost"
   ],
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Huzaifa-0/nest-boost.git",
+    "url": "git+https://github.com/Huzaifa-0/nest-dev-mcp.git",
     "directory": "packages/cli"
   },
-  "homepage": "https://github.com/Huzaifa-0/nest-boost#readme",
-  "bugs": "https://github.com/Huzaifa-0/nest-boost/issues",
+  "homepage": "https://github.com/Huzaifa-0/nest-dev-mcp#readme",
+  "bugs": "https://github.com/Huzaifa-0/nest-dev-mcp/issues",
   "type": "module",
   "engines": {
     "node": ">=20.12"
   },
   "files": [
-    "dist"
+    "dist",
+    "data",
+    "resources"
   ],
   "publishConfig": {
     "access": "public"
   },
   "bin": {
-    "nest-boost": "./dist/index.js"
+    "nest-dev-mcp": "./dist/index.js"
   },
   "exports": {
+    ".": {
+      "types": "./dist/api.d.ts",
+      "default": "./dist/api.js"
+    },
     "./logger": {
       "import": {
         "types": "./dist/logger.d.ts",
@@ -53,19 +64,25 @@
     }
   },
   "scripts": {
-    "build": "node -e \"fs.rmSync('dist',{recursive:true,force:true})\" && tsup"
+    "build": "node build.mjs && tsup"
   },
   "dependencies": {
     "@clack/prompts": "^1.0.0",
-    "@nest-boost/agents": "workspace:^",
-    "@nest-boost/core": "workspace:^",
-    "@nest-boost/resources": "workspace:^",
-    "@nest-boost/mcp": "workspace:^"
+    "@modelcontextprotocol/server": "^2.6.0",
+    "semver": "^7.7.0",
+    "smol-toml": "^1.9.1",
+    "yaml": "^2.9.1",
+    "zod": "^4.2.0"
   },
   "peerDependencies": {
     "@nestjs/common": "^10.0.0 || ^11.0.0 || ^12.0.0"
   },
   "devDependencies": {
+    "@nest-dev-mcp/agents": "workspace:^",
+    "@nest-dev-mcp/core": "workspace:^",
+    "@nest-dev-mcp/docs-index": "workspace:^",
+    "@nest-dev-mcp/mcp": "workspace:^",
+    "@nest-dev-mcp/resources": "workspace:^",
     "@nestjs/common": "^11.0.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2"

@@ -1,32 +1,9 @@
 {
-  "name": "@nest-boost/resources",
-  "version": "0.1.0",
-  "description": "Guidelines and skills shipped with nest-boost",
-  "keywords": [
-    "nestjs",
-    "ai",
-    "agents",
-    "mcp",
-    "claude-code",
-    "cursor",
-    "codex",
-    "copilot"
-  ],
+  "name": "@nest-dev-mcp/resources",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Guidelines and skills shipped with nest-dev-mcp",
   "license": "MIT",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/Huzaifa-0/nest-boost.git",
-    "directory": "packages/resources"
-  },
-  "homepage": "https://github.com/Huzaifa-0/nest-boost#readme",
-  "bugs": "https://github.com/Huzaifa-0/nest-boost/issues",
-  "files": [
-    "guidelines",
-    "skills"
-  ],
-  "publishConfig": {
-    "access": "public"
-  },
   "exports": {
     "./package.json": "./package.json"
   }

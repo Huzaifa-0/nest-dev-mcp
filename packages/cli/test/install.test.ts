@@ -20,7 +20,7 @@ const example = fileURLToPath(new URL('../../../examples/basic-nest-app/', impor
 
 let root: string;
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), 'nest-boost-cli-'));
+  root = mkdtempSync(join(tmpdir(), 'nest-dev-mcp-cli-'));
   cpSync(join(example, 'package.json'), join(root, 'package.json'));
   cpSync(join(example, 'src'), join(root, 'src'), { recursive: true });
 });
@@ -39,7 +39,7 @@ const snapshot = () =>
 it('generates the Claude Code files', () => {
   const before = snapshot();
   const result = run('install', '--yes');
-  expect(result.stderr).not.toContain('nest-boost:');
+  expect(result.stderr).not.toContain('nest-dev-mcp:');
   expect(result.status).toBe(0);
   const generated = Object.entries(snapshot()).filter(([path]) => !(path in before));
   expect(Object.fromEntries(generated)).toMatchSnapshot();
@@ -92,7 +92,7 @@ it('writes nothing when one of the files cannot be merged', () => {
 
 describe('several agents', () => {
   const configure = (config: object) =>
-    writeFileSync(join(root, 'nest-boost.json'), JSON.stringify({ mcp: {}, ...config }));
+    writeFileSync(join(root, 'nest-dev-mcp.json'), JSON.stringify({ mcp: {}, ...config }));
   const all = ['claude-code', 'cursor', 'codex', 'copilot', 'junie'];
 
   it('writes each shared file once and changes nothing the second time', () => {
@@ -100,7 +100,7 @@ describe('several agents', () => {
     const files = run('install', '--yes').stdout.trim().split('\n');
     expect(files.filter((f) => !f.includes('/skills/')).sort()).toEqual(
       [
-        'updated nest-boost.json',
+        'updated nest-dev-mcp.json',
         'updated CLAUDE.md',
         'updated AGENTS.md',
         'updated .mcp.json',
@@ -117,10 +117,10 @@ describe('several agents', () => {
     expect(read('.cursor/mcp.json')).toMatchInlineSnapshot(`
       "{
         "mcpServers": {
-          "nest-boost": {
+          "nest-dev-mcp": {
             "command": "node",
             "args": [
-              "\${workspaceFolder}/node_modules/@nest-boost/cli/dist/index.js",
+              "\${workspaceFolder}/node_modules/nest-dev-mcp/dist/index.js",
               "mcp",
               "\${workspaceFolder}"
             ]
@@ -130,9 +130,9 @@ describe('several agents', () => {
       "
     `);
     expect(read('.codex/config.toml')).toMatchInlineSnapshot(`
-      "[mcp_servers.nest-boost]
+      "[mcp_servers.nest-dev-mcp]
       command = "node"
-      args = [ "node_modules/@nest-boost/cli/dist/index.js", "mcp" ]
+      args = [ "node_modules/nest-dev-mcp/dist/index.js", "mcp" ]
       "
     `);
 
@@ -181,7 +181,7 @@ describe('several agents', () => {
 });
 
 it('fails clearly without a config, a terminal or a known command', () => {
-  expect(run('update').stderr).toContain('nest-boost install');
+  expect(run('update').stderr).toContain('nest-dev-mcp install');
   expect(run('install').stderr).toContain('--yes');
   expect(run('bogus').status).toBe(1);
 });
@@ -193,8 +193,8 @@ it('indexes project rules, unless they are turned off', () => {
   expect(read('.ai/rules/index.md')).toContain('- `src/**/*.dto.ts`: [DTOs](dto.md)');
   expect(run('update').stdout).toContain('Already up to date.');
 
-  const config = JSON.parse(read('nest-boost.json'));
-  writeFileSync(join(root, 'nest-boost.json'), JSON.stringify({ ...config, rules: false }));
+  const config = JSON.parse(read('nest-dev-mcp.json'));
+  writeFileSync(join(root, 'nest-dev-mcp.json'), JSON.stringify({ ...config, rules: false }));
   run('update');
   expect(read('CLAUDE.md')).not.toContain('.ai/rules');
   expect(snapshot()).not.toHaveProperty('.claude/skills/nestjs-infer-conventions/SKILL.md');

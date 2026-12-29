@@ -1,11 +1,11 @@
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { registerAgent } from '@nest-boost/agents';
+import { registerAgent } from '@nest-dev-mcp/agents';
 
 /**
- * Runs the plugins listed in nest-boost.json. They receive `registerAgent` as an argument,
- * because a plugin importing it could load a second copy of @nest-boost/agents.
+ * Runs the plugins listed in nest-dev-mcp.json. They receive `registerAgent` as an argument,
+ * because a plugin importing it could load a second copy of @nest-dev-mcp/agents.
  */
 export async function loadPlugins(root: string, plugins: string[] = []): Promise<void> {
   const { resolve } = createRequire(join(root, 'package.json'));

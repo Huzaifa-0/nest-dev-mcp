@@ -4,7 +4,7 @@
 
 ## 1. Mission
 
-Build **nest-dev-mcp**, an open-source dev tool for NestJS, inspired by Laravel Boost. It helps AI coding agents (Claude Code, Cursor, Codex, GitHub Copilot, Junie) write better NestJS code by giving them:
+Build **nest-dev-mcp**, an open-source dev tool for NestJS, inspired by Laravel Boost. It helps AI coding agents (Claude Code, Cursor, Codex, GitHub Copilot, Gemini CLI, Junie) write better NestJS code by giving them:
 
 1. **Guidelines**: always-loaded conventions, written into `CLAUDE.md` / `AGENTS.md` etc.
 2. **Skills**: on-demand `SKILL.md` modules, installed based on the project's dependencies.
@@ -30,9 +30,9 @@ nest-dev-mcp/
 ├─ pnpm-workspace.yaml
 ├─ packages/
 │  ├─ core/                  # @nest-dev-mcp/core: shared types, config, file writers, resource discovery
-│  ├─ cli/                   # nest-dev-mcp: `nest-dev-mcp install|update|mcp|doctor`
+│  ├─ cli/                   # nest-dev-mcp, the only published package (bundles the others): `nest-dev-mcp install|update|mcp|doctor`
 │  ├─ mcp/                   # @nest-dev-mcp/mcp: MCP server + tools
-│  ├─ agents/                # @nest-dev-mcp/agents: Claude Code, Cursor, Codex, Copilot, Junie adapters
+│  ├─ agents/                # @nest-dev-mcp/agents: Claude Code, Cursor, Codex, Copilot, Gemini CLI, Junie adapters
 │  ├─ resources/             # guidelines/*.md, skills/*/SKILL.md (content, versioned)
 │  └─ docs-index/            # builds + ships the searchable docs index
 ├─ examples/

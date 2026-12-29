@@ -4,7 +4,7 @@
 
 **Your AI agent knows NestJS. Now it can know your app.**
 
-A development MCP server, guidelines and skills for Claude Code, Cursor, Codex, GitHub Copilot and Junie.
+A development MCP server, guidelines and skills for Claude Code, Cursor, Codex, Gemini CLI, GitHub Copilot and Junie.
 
 [![npm](https://img.shields.io/npm/v/nest-dev-mcp)](https://www.npmjs.com/package/nest-dev-mcp)
 [![CI](https://github.com/Huzaifa-0/nest-dev-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/Huzaifa-0/nest-dev-mcp/actions/workflows/ci.yml)
@@ -43,6 +43,7 @@ Restart your agent, approve the `nest-dev-mcp` server if it asks, and try:
 > - Why can't Nest resolve the dependencies of OrdersService?
 > - What was the last error, and what caused it?
 > - How do I exclude a path from the global prefix in our NestJS version?
+> - Does the database match our entities?
 > - From now on, services never throw HTTP exceptions. Remember that for the team.
 
 ## What makes it different
@@ -52,23 +53,24 @@ Restart your agent, approve the `nest-dev-mcp` server if it asks, and try:
 - **Docs for your version, offline.** The NestJS 10, 11 and 12 docs ship with the package.
 - **Your team's rules stick.** Tell your agent about a convention once. It is saved in the repo, and every agent checks it before editing.
 - **Careful with your data.** Database access is off by default, read-only, and limited to this computer. Secrets are hidden.
+- **Monorepos included.** It reads every app of a Nest CLI monorepo, even when each is bundled into one file.
 - **Your files stay yours.** It writes only inside its own marked block and never overwrites a skill you edited.
 
 ## MCP tools
 
-| Tool                  | What the agent learns                                                             |
-| --------------------- | --------------------------------------------------------------------------------- |
-| `list_routes`         | Routes with their handler, guards, pipes, interceptors, parameters and version    |
-| `list_modules`        | Modules with their imports, controllers, providers and exports                    |
-| `inspect_provider`    | How a provider is wired, what uses it, and which dependencies cannot be resolved  |
-| `list_event_handlers` | Events, message patterns, queues, cron jobs, WebSocket messages and CQRS handlers |
-| `database_schema`     | Tables or collections defined with TypeORM, Mongoose or Prisma                    |
-| `database_query`      | Rows from one read-only query. Off by default                                     |
-| `get_config`          | Variable names in your `.env` files, and which are empty or missing               |
-| `read_logs`           | Recent log entries, filtered by level or text                                     |
-| `last_error`          | The latest error your app logged, with its stack                                  |
-| `search_docs`         | Sections of the official NestJS docs for your installed version                   |
-| `record_rule`         | Nothing: it saves a team convention to `.ai/rules`                                |
+| Tool                  | What the agent learns                                                                   |
+| --------------------- | --------------------------------------------------------------------------------------- |
+| `list_routes`         | Routes with their handler, guards, pipes, interceptors, parameters and version          |
+| `list_modules`        | Modules with their imports, controllers, providers and exports                          |
+| `inspect_provider`    | How a provider is wired, what uses it, and which dependencies cannot be resolved        |
+| `list_event_handlers` | Events, message patterns, queues, cron jobs, WebSocket messages and CQRS handlers       |
+| `database_schema`     | Tables defined with TypeORM, Mongoose, Prisma or Drizzle, or those in the real database |
+| `database_query`      | Rows from one read-only query. Off by default                                           |
+| `get_config`          | Variable names in your `.env` files, and which are empty or missing                     |
+| `read_logs`           | Recent log entries, filtered by level or text                                           |
+| `last_error`          | The latest error your app logged, with its stack                                        |
+| `search_docs`         | Sections of the official NestJS docs for your installed version                         |
+| `record_rule`         | Nothing: it saves a team convention to `.ai/rules`                                      |
 
 The route, module, provider, handler and schema tools read your **compiled** app, so build it first (`nest build`, or `nest start --watch`). They look for the compiled `mcp.entry` in `dist/`. If yours is elsewhere, set `mcp.entry` to the `.js` file.
 
@@ -76,7 +78,7 @@ Good to know:
 
 - Code at the top level of your files, and inside `forRoot()` calls, does run. See [decision 005](https://github.com/Huzaifa-0/nest-dev-mcp/blob/main/docs/decisions/005-safe-boot.md).
 - Anything set in `main.ts`, such as a global prefix or `useGlobalGuards()`, is not visible to `list_routes`.
-- `database_schema` shows what your code defines, not what the database contains. With `forRootAsync()` it cannot see your TypeORM options, so it says that it assumed default naming.
+- `database_schema` shows what your code defines. To let agents also see the real tables, turn on [database access](#letting-the-agent-query-your-database). With `forRootAsync()` it cannot see your TypeORM options, so it says that it assumed default naming.
 
 ### Searching the docs
 
@@ -115,17 +117,32 @@ const app = await NestFactory.create(AppModule, { logger });
 
 It prints like Nest's default logger and also writes to `.nest-dev-mcp/`, which ignores itself in git. Common secret formats are redacted, but treat the file as sensitive.
 
+### Monorepos
+
+The apps in `nest-cli.json` are found automatically. Agents choose one with `project`, and the default project is used otherwise. For another build tool or output folder, list the compiled main files:
+
+```json
+{
+  "mcp": { "projects": { "api": "dist/apps/api/main.js", "worker": "dist/apps/worker/main.js" } }
+}
+```
+
+- Code in `main.ts` runs up to `NestFactory.create()`, and nothing after it.
+- Packages from `node_modules` must stay outside the bundle, which is the default of `nest build`.
+- If each app has its own `package.json`, install nest-dev-mcp in the app's folder instead.
+
 ## Guidelines and skills
 
 You get only what matches your installed versions:
 
-| Area           | Packages                                                                             |
-| -------------- | ------------------------------------------------------------------------------------ |
-| NestJS         | Core 10, 11 and 12, guards, testing on 10 and 11                                     |
-| Databases      | TypeORM 0.3 and 1, Prisma 5 to 7, Mongoose with `@nestjs/mongoose` 10 to 12          |
-| Validation     | class-validator                                                                      |
-| Configuration  | `@nestjs/config` 3, 4 and 12                                                         |
-| Authentication | `@nestjs/jwt`, `@nestjs/passport`, `@nestjs/authentication`, `@nestjs/authorization` |
+| Area             | Packages                                                                             |
+| ---------------- | ------------------------------------------------------------------------------------ |
+| NestJS           | Core 10, 11 and 12, guards, debugging, testing on 10 and 11                          |
+| Databases        | TypeORM 0.3 and 1, Prisma 5 to 7, Drizzle, Mongoose with `@nestjs/mongoose` 10 to 12 |
+| Queues, API docs | `@nestjs/bullmq`, `@nestjs/swagger`                                                  |
+| Validation       | class-validator                                                                      |
+| Configuration    | `@nestjs/config` 3, 4 and 12                                                         |
+| Authentication   | `@nestjs/jwt`, `@nestjs/passport`, `@nestjs/authentication`, `@nestjs/authorization` |
 
 Run `npx nest-dev-mcp update` after upgrading dependencies. To replace a built-in, add a file with the same path under `.ai/guidelines/` or `.ai/skills/`.
 
@@ -156,17 +173,19 @@ Set `"rules": false` in `nest-dev-mcp.json` to turn this off.
 
 ## Supported agents
 
-| Agent          | Guidelines  | Skills           | MCP server            |
-| -------------- | ----------- | ---------------- | --------------------- |
-| Claude Code    | `CLAUDE.md` | `.claude/skills` | `.mcp.json`           |
-| Cursor         | `AGENTS.md` | `.agents/skills` | `.cursor/mcp.json`    |
-| Codex          | `AGENTS.md` | `.agents/skills` | `.codex/config.toml`  |
-| GitHub Copilot | `AGENTS.md` | `.agents/skills` | `.mcp.json`           |
-| Junie          | `AGENTS.md` | `.agents/skills` | `.junie/mcp/mcp.json` |
+| Agent          | Guidelines  | Skills           | MCP server              |
+| -------------- | ----------- | ---------------- | ----------------------- |
+| Claude Code    | `CLAUDE.md` | `.claude/skills` | `.mcp.json`             |
+| Cursor         | `AGENTS.md` | `.agents/skills` | `.cursor/mcp.json`      |
+| Codex          | `AGENTS.md` | `.agents/skills` | `.codex/config.toml`    |
+| Gemini CLI     | `GEMINI.md` | `.agents/skills` | `.gemini/settings.json` |
+| GitHub Copilot | `AGENTS.md` | `.agents/skills` | `.mcp.json`             |
+| Junie          | `AGENTS.md` | `.agents/skills` | `.junie/mcp/mcp.json`   |
 
 - Guidelines go inside a `<nest-dev-mcp-guidelines>` block. The rest of the file stays yours.
 - If you have an `AGENTS.md` that Claude Code already reads, it is used instead of `CLAUDE.md`. Junie uses `.junie/AGENTS.md` or `.junie/guidelines.md` if you already have one.
-- Codex, Copilot and Junie load project MCP servers only in folders you have trusted.
+- Gemini CLI gets `AGENTS.md` instead if your settings or `GEMINI.md` already point to it.
+- Codex, Copilot, Gemini CLI and Junie load project MCP servers only in folders you have trusted.
 
 For another agent, see [Adding an agent](https://github.com/Huzaifa-0/nest-dev-mcp/blob/main/docs/adding-an-agent.md).
 

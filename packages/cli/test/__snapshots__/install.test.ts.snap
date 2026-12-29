@@ -127,9 +127,10 @@ export class AuthModule {}
 
 - Reading only \`context.getHandler()\` ignores metadata set on the controller. For a security check, that leaves routes open.
 - Guards run before pipes, so \`request.body\` is not validated or transformed yet.
+- On NestJS 10 and 11, global guards do not run for WebSocket gateways. Add \`@UseGuards()\` to the gateway.
 - \`switchToHttp()\` is wrong for GraphQL, WebSockets and microservices. Check \`context.getType()\` when a guard serves more than HTTP.
 
-<!-- nest-dev-mcp:managed sha256=7294346ce24ef82ac1249b9a84ddfd1e2d93359a8bf2273ab4ac74bb2f50a5ae -->
+<!-- nest-dev-mcp:managed sha256=b00548607c614ff5465c0a760d89909dcde95a53c6523e23a076905e9914869f -->
 ",
   ".claude/skills/nestjs-infer-conventions/SKILL.md": "---
 name: nestjs-infer-conventions
@@ -196,6 +197,221 @@ Services open transactions, repositories never do. ...
 
 <!-- nest-dev-mcp:managed sha256=4415b304652b7e09c5d49806f76a85bb46429208cabff1d77e3059b21beb6404 -->
 ",
+  ".claude/skills/nestjs-request-pipeline/SKILL.md": "---
+name: nestjs-request-pipeline
+description: Write or fix NestJS interceptors, pipes, exception filters and response serialization, and choose between them. Use when shaping responses or errors, hiding fields such as passwords, timing or wrapping handlers, or when one of these does not run or runs in the wrong order.
+metadata:
+  package: '@nestjs/core'
+  versionRange: '^10.0.0 || ^11.0.0 || ^12.0.0'
+---
+
+# Request pipeline
+
+| Job                                             | Use              |
+| ----------------------------------------------- | ---------------- |
+| Work before a route is chosen, raw request      | Middleware       |
+| Allow or refuse                                 | Guard            |
+| Convert or validate one argument                | Pipe             |
+| Change the result, measure, or wrap the handler | Interceptor      |
+| Turn an error into a response                   | Exception filter |
+
+Order: middleware, guards, interceptors, pipes, handler, interceptors again in reverse. Each level runs global, controller, then route. Filters go the other way: the most specific one that matches handles the error, and no other filter sees it.
+
+## Interceptor
+
+\`\`\`ts
+// src/common/timing.interceptor.ts
+import { CallHandler, ExecutionContext, Injectable, Logger, NestInterceptor } from '@nestjs/common';
+import { finalize, Observable } from 'rxjs';
+
+@Injectable()
+export class TimingInterceptor implements NestInterceptor {
+  private readonly logger = new Logger(TimingInterceptor.name);
+
+  intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
+    const start = performance.now();
+    const name = \`\${context.getClass().name}.\${context.getHandler().name}\`;
+    return next
+      .handle()
+      .pipe(finalize(() => this.logger.log(\`\${name} \${Math.round(performance.now() - start)} ms\`)));
+  }
+}
+\`\`\`
+
+- Code before \`next.handle()\` runs before the handler. Everything after it belongs in \`pipe()\`: \`map\` changes the result, \`tap\` only sees successes, \`finalize\` runs in both cases.
+- \`map\` has no effect when the handler injects \`@Res()\`. Use \`@Res({ passthrough: true })\` and return the value.
+
+## Exception filter
+
+Let services throw their own errors, and map them to HTTP in one place:
+
+\`\`\`ts
+// src/common/missing-record.filter.ts
+import { ArgumentsHost, Catch, ExceptionFilter, NotFoundException } from '@nestjs/common';
+import { HttpAdapterHost } from '@nestjs/core';
+
+export class MissingRecordError extends Error {}
+
+@Catch(MissingRecordError)
+export class MissingRecordFilter implements ExceptionFilter<MissingRecordError> {
+  constructor(private readonly adapterHost: HttpAdapterHost) {}
+
+  catch(error: MissingRecordError, host: ArgumentsHost): void {
+    const response = host.switchToHttp().getResponse<unknown>();
+    const answer = new NotFoundException(error.message);
+    this.adapterHost.httpAdapter.reply(response, answer.getResponse(), answer.getStatus());
+  }
+}
+\`\`\`
+
+- \`httpAdapter.reply()\` works on Express and Fastify. \`response.status().json()\` is Express only.
+- To log unknown errors and keep the default answer, extend \`BaseExceptionFilter\` and call \`super.catch()\`.
+- Do not send \`error.message\` of an unknown error to the client. Nest answers those with a plain 500.
+
+## Hiding fields
+
+\`\`\`ts
+// src/users/user-response.dto.ts
+import { Expose } from 'class-transformer';
+
+export class UserResponse {
+  @Expose()
+  id!: number;
+
+  @Expose()
+  name!: string;
+}
+\`\`\`
+
+\`\`\`ts
+// src/users/users.controller.ts
+import {
+  ClassSerializerInterceptor,
+  Controller,
+  Get,
+  SerializeOptions,
+  UseInterceptors,
+} from '@nestjs/common';
+import { UserResponse } from './user-response.dto';
+
+@Controller('users')
+@UseInterceptors(ClassSerializerInterceptor)
+@SerializeOptions({ type: UserResponse, excludeExtraneousValues: true })
+export class UsersController {
+  @Get()
+  findAll(): UserResponse[] {
+    const rows = [{ id: 1, name: 'Ada', passwordHash: 'secret' }];
+    return rows;
+  }
+}
+\`\`\`
+
+- This is an allowlist: a new database column stays private until it gets \`@Expose()\`.
+- Without \`type\`, class-transformer decorators only work on class instances. A plain object, such as a Prisma row or a spread entity, is sent with every field, even when the return type says otherwise.
+- On NestJS 12, projects that use Zod or a similar library can use \`StandardSchemaSerializerInterceptor\` with \`@SerializeOptions({ schema })\`.
+
+## Registering globally
+
+Use \`{ provide: APP_INTERCEPTOR, useClass: TimingInterceptor }\`, and \`APP_FILTER\` or \`APP_PIPE\` for the others. They can inject dependencies, and tests that load the module get them too. Those added with \`app.useGlobal...()\` in \`main.ts\` are missing from such tests.
+
+## Common mistakes
+
+- With two global filters, the last one registered is asked first. Register a catch-all \`@Catch()\` filter before the specific ones.
+- Errors thrown in middleware only reach global filters.
+- An error in a timer or in a promise nobody awaits never reaches a filter. It can stop the process.
+- A global guard, interceptor or filter can also run for GraphQL, messages and, from NestJS 12, WebSockets. Check \`context.getType()\` before \`switchToHttp()\`.
+
+\`list_routes\` shows which guards, interceptors, pipes and filters each route really has.
+
+<!-- nest-dev-mcp:managed sha256=cec9fb4da2814dced21bfd67aa1014a4e7aafb6319ec25048c5c5a719a01129b -->
+",
+  ".claude/skills/nestjs-security/SKILL.md": "---
+name: nestjs-security
+description: Harden a NestJS HTTP app with security headers (Helmet), CORS and rate limiting (@nestjs/throttler). Use when preparing for production, reviewing security, limiting login attempts, or fixing CORS errors, blocked Swagger or GraphiQL pages, or a rate limit that counts all users as one.
+metadata:
+  package: '@nestjs/core'
+  versionRange: '^10.0.0 || ^11.0.0 || ^12.0.0'
+---
+
+# Securing the HTTP layer
+
+## Headers, CORS and proxy
+
+\`\`\`ts
+// src/configure-app.ts
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import helmet from 'helmet';
+
+export function configureApp(app: NestExpressApplication): void {
+  app.set('trust proxy', 1);
+  app.use(helmet());
+  app.enableCors({
+    origin: ['https://app.example.com'],
+    methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE'],
+    credentials: true,
+  });
+}
+\`\`\`
+
+Call it in \`main.ts\` right after \`NestFactory.create()\`, and in e2e tests, so both run the same setup.
+
+- NestJS 12.1 and later have \`app.useSecurityHeaders()\` with the same defaults as Helmet. New projects do not need the package. Do not use both.
+- On Fastify, register \`@fastify/helmet\` with \`await app.register(helmet)\`.
+- **CORS is not access control.** It only tells browsers which sites may read answers. Other clients ignore it, so guards are still needed.
+- \`enableCors()\` without \`origin\` allows every site. Never combine \`origin: true\` with \`credentials: true\`: any site could then act as the signed-in user.
+- An origin has no path and no trailing slash. \`https://app.example.com/\` never matches.
+- On Fastify, \`PUT\`, \`PATCH\` and \`DELETE\` fail in the browser unless \`methods\` lists them.
+- If GraphiQL or Swagger pages stay blank, the Content-Security-Policy blocks their scripts. Relax it outside production only.
+
+## Rate limiting
+
+\`\`\`ts
+// src/rate-limit.module.ts
+import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+
+@Module({
+  imports: [ThrottlerModule.forRoot({ throttlers: [{ ttl: 60_000, limit: 100 }] })],
+  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
+})
+export class RateLimitModule {}
+\`\`\`
+
+\`\`\`ts
+// src/auth/login.controller.ts
+import { Controller, Post } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
+
+@Controller('login')
+export class LoginController {
+  @Post()
+  @Throttle({ default: { ttl: 60_000, limit: 5 } })
+  login() {
+    return { ok: true };
+  }
+}
+\`\`\`
+
+- \`ttl\` is in milliseconds since version 5. \`@Throttle(5, 60)\` is the old form.
+- **Behind a proxy, every user has the proxy's address unless \`trust proxy\` is set,** and one busy user blocks all. Set it to the number of proxies in front of the app. Do not use \`true\`: clients could then fake their address with \`X-Forwarded-For\`.
+- On Fastify, pass the address or range of the proxy as \`new FastifyAdapter({ trustProxy: '10.0.0.0/8' })\`.
+- Counts live in memory, for each instance. With several, set \`storage\` to a shared one, for example Redis.
+- Routes are counted separately. Use \`@SkipThrottle()\` for health checks.
+- For logins, also limit by account name, since attackers change addresses. Override \`getTracker()\` in a class that extends \`ThrottlerGuard\`.
+- The guard fails on GraphQL and WebSockets until you override \`getRequestResponse()\`. Search the docs for \`rate limiting GraphQL\`.
+
+## Review checklist
+
+- \`list_routes\` shows the guards of each route. Every route without one should be public on purpose.
+- \`ValidationPipe\` runs globally with \`whitelist: true\`.
+- Responses use an allowlist, not raw database rows. Error answers contain no stack traces or SQL.
+- Secrets come from the environment, and the app refuses to start without them.
+- Cookies are \`httpOnly\`, \`secure\` and \`sameSite\`. With cookie sessions, protect forms against CSRF.
+- Swagger, GraphiQL and queue dashboards are not public in production.
+
+<!-- nest-dev-mcp:managed sha256=ce970d9205efe94e836ebe8c0d03866b9142c46f5089b9f31a79f8d4f9f39de3 -->
+",
   ".claude/skills/nestjs-testing-jest/SKILL.md": "---
 name: nestjs-testing-jest
 description: Write or fix unit and e2e tests for NestJS controllers, providers and modules using @nestjs/testing. Use when adding tests, mocking injected providers, or debugging dependency resolution errors in a testing module.
@@ -252,6 +468,77 @@ await app.init();
 - Keep at least one e2e test with the real guard, so a route left open by mistake is noticed.
 
 <!-- nest-dev-mcp:managed sha256=0f74065065d01407f81815f827c4c0cf5ee362ad52e0127aea6dc62f7ebebab2 -->
+",
+  ".claude/skills/nestjs-upgrading/SKILL.md": "---
+name: nestjs-upgrading
+description: Upgrade a NestJS app from 10 to 11 or from 11 to 12. Use when planning or doing a major upgrade, resolving peer dependency conflicts between @nestjs packages, or fixing errors that appeared after one, such as ERR_REQUIRE_ESM, ERR_REQUIRE_ASYNC_MODULE, broken wildcard routes or query strings.
+metadata:
+  package: '@nestjs/core'
+  versionRange: '^10.0.0 || ^11.0.0 || ^12.0.0'
+---
+
+# Upgrading NestJS
+
+One major version at a time: 10 to 11, release, then 11 to 12. Do not mix the upgrade with other changes.
+
+## Steps
+
+1. Make sure build and tests pass, and commit. Save the results of \`list_routes\`, \`list_modules\` and \`list_event_handlers\`.
+2. Read the migration guide of the target version: \`search_docs\` with \`version: 11\` or \`12\` and \`migration guide\`.
+3. Check Node.js against the table below, also in the Dockerfile and CI.
+4. Move all \`@nestjs/*\` packages together. Do not use \`--force\` or \`--legacy-peer-deps\`. A conflict names a package that still needs its new version.
+5. Fix compile errors, go through the list for your version, and run the tests.
+6. Rebuild and compare the three tool results with the saved ones. A route, guard or handler that disappeared is a bug that tests may miss.
+7. Run \`npx nest-dev-mcp update\`, so guidelines and skills match the new version.
+
+| Package                 | NestJS 10 | NestJS 11 | NestJS 12         |
+| ----------------------- | --------- | --------- | ----------------- |
+| Node.js                 | 16+       | 20+       | 20.19+, or 22.12+ |
+| Express / Fastify       | 4 / 4     | 5 / 5     | 5 / 5             |
+| \`@nestjs/config\`        | 3         | 4         | 12                |
+| \`@nestjs/graphql\`       | 12        | 13        | 14                |
+| \`@nestjs/cache-manager\` | 2 or 3    | 3         | 12                |
+| \`@nestjs/schedule\`      | 4 or 5    | 5 or 6    | 12                |
+| \`@nestjs/event-emitter\` | 2 or 3    | 3         | 12                |
+| \`@nestjs/throttler\`     | 6         | 6         | 6                 |
+
+Most other \`@nestjs/*\` packages use the same major version as the core. Check with \`npm view <package> peerDependencies\`.
+
+## 10 to 11
+
+- **Wildcards need a name:** \`files/*\` becomes \`files/*splat\`, and \`{*splat}\` also matches the bare prefix. The same goes for \`forRoutes('*')\`. Optional parts are \`{/:id}\`, not \`/:id?\`.
+- **Query strings:** \`?filter[name]=x\` and \`?ids[]=1\` are no longer parsed into objects and arrays. Call \`app.set('query parser', 'extended')\` if clients send them.
+- **Dynamic modules** are compared by reference. \`forFeature()\` called twice with the same options gives two instances. Assign the module to a constant and import that where one shared instance matters.
+- **Shutdown hooks** run in the reverse order of the start hooks.
+- **Middleware of global modules** runs first.
+- **\`ConfigService.get()\`** prefers values from config files over \`process.env\`.
+- **Cache:** \`store\` becomes \`stores\` with Keyv. Old Redis entries cannot be read, so clear them.
+- **\`Reflector.getAllAndOverride()\`** can return \`undefined\` in its type. Handle it in guards.
+- **Fastify:** \`enableCors()\` allows only GET, HEAD and POST until you list \`methods\`.
+
+## 11 to 12
+
+Start with \`npm i -D @nestjs/cli@latest @nestjs/schematics@latest typescript@^6\`, then \`npx nest upgrade --dry-run\` and \`npx nest upgrade\`. It updates the packages, changes some options, and prints what is left. It needs a newer Node.js than the app: 22.22.3, 24.15 or 26.
+
+- **The packages are ES modules only.** A CommonJS app can stay CommonJS, because newer Node.js can \`require()\` them. \`ERR_REQUIRE_ESM\` means Node.js is too old. AWS Lambda needs \`NODE_OPTIONS=--experimental-require-module\`.
+- **Jest** needs Node.js 24.9 or later, or fails with \`ERR_REQUIRE_ASYNC_MODULE\`. Otherwise move to Vitest.
+- **Lifecycle hooks** may run in another order between modules.
+- **WebSocket gateways** now run global guards, pipes and interceptors. One that assumes HTTP fails there.
+- **\`@Optional()\`** must be repeated in a subclass with its own constructor.
+- **\`@nestjs/config\`:** Joi must be version 18 or later, and its options move to \`validationOptions.libraryOptions\`.
+- **Terminus:** \`HealthIndicator\` and \`HealthCheckError\` are gone. Use \`HealthIndicatorService\`.
+- **GraphQL:** \`subscriptions-transport-ws\` is gone. Move clients to \`graphql-ws\` first.
+- **NATS:** replace \`nats\` with \`@nats-io/transport-node\`.
+- **Fastify:** \`@fastify/static\` and \`@fastify/multipart\` need version 10.
+- **\`nest build --webpack\`** is deprecated. Use \`--builder rspack\`.
+
+Zod validation, ES modules and Vitest are optional. Do them later, as separate changes.
+
+## Finish
+
+Tell the user what changed in behaviour, what the tests do not cover, and which packages stayed behind.
+
+<!-- nest-dev-mcp:managed sha256=3ed5803496f2bdd04b6389049cf5141e645c31755e2453373337c3ac9dbfbd7b -->
 ",
   ".mcp.json": "{
   "mcpServers": {

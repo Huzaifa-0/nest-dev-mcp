@@ -1,9 +1,10 @@
+// These run on every log message of the user's app, so they must stay linear: no unanchored `\w*` prefix.
 // ponytail: pattern based, so it misses secrets without a telltale name.
 const RULES: [RegExp, string][] = [
   [/\b(Bearer|Basic)\s+[\w.~+/=-]+/gi, '$1 [redacted]'],
-  [/(\w+:\/\/[^\s:/@]*):[^\s@/]+@/g, '$1:[redacted]@'],
+  [/(:\/\/[^\s:/@]*):[^\s@/]+@/g, '$1:[redacted]@'],
   [
-    /([\w-]*(?:password|passwd|secret|token|api[-_]?key|private[-_]?key)["']?\s*[:=]\s*)("[^"]*"|'[^']*'|[^\s"',;}]+)/gi,
+    /((?:password|passwd|secret|token|api[-_]?key|private[-_]?key)["']?\s*[:=]\s*)("[^"]*"|'[^']*'|[^\s"',;}]+)/gi,
     '$1[redacted]',
   ],
 ];

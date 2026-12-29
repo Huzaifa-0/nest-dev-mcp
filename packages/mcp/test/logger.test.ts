@@ -58,3 +58,12 @@ it.each([
   ['DB_PASSWORD=hunter2 PORT=1', 'DB_PASSWORD=[redacted] PORT=1'],
   ['GET http://localhost:3000/cats', 'GET http://localhost:3000/cats'],
 ])('redacts %s', (input, output) => expect(redact(input)).toBe(output));
+
+it('stays fast on long messages', () => {
+  const start = performance.now();
+  for (const text of ['a', 'a-', 'a://', '://a', 'Bearer ', 'token ', 'token=']) {
+    redact(text.repeat(50_000));
+    redact(`a://b${text.repeat(50_000)}`);
+  }
+  expect(performance.now() - start).toBeLessThan(2000);
+});

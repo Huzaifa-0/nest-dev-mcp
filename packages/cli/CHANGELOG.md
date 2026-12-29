@@ -1,5 +1,11 @@
 # nest-dev-mcp
 
+## 0.3.0
+
+### Minor Changes
+
+- ea1633f: Ten new skills: request pipeline, GraphQL, microservices, WebSockets, caching, scheduling, events, security, health checks and upgrading. The guards skill now warns that global guards do not run for WebSocket gateways before NestJS 12.
+
 ## 0.2.0
 
 ### Minor Changes

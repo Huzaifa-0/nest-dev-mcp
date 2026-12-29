@@ -10,6 +10,7 @@ import {
   CONFIG_FILE,
   type Config,
   type FileChange,
+  isPending,
   planRulesIndex,
   planSkills,
   readText,
@@ -57,7 +58,11 @@ function planConfig(root: string, config: Config): FileChange[] {
 }
 
 /** Brings generated files in line with the config. Plans everything first, so an error writes nothing. */
-export function sync(root: string, config: Config, options = { writeConfig: false }): SyncResult {
+export function sync(
+  root: string,
+  config: Config,
+  options: { writeConfig?: boolean; dryRun?: boolean } = {},
+): SyncResult {
   const changes = options.writeConfig ? planConfig(root, config) : [];
   const warnings: string[] = [];
   const agents = config.agents.map(getAgent);
@@ -119,6 +124,9 @@ export function sync(root: string, config: Config, options = { writeConfig: fals
     warnings.push('The MCP server needs @nest-boost/cli installed as a devDependency here.');
   }
 
-  const changed = applyChanges(changes).map((path) => relative(root, path).replaceAll('\\', '/'));
+  const paths = options.dryRun
+    ? changes.filter(isPending).map((change) => change.path)
+    : applyChanges(changes);
+  const changed = paths.map((path) => relative(root, path).replaceAll('\\', '/'));
   return { changed, warnings };
 }

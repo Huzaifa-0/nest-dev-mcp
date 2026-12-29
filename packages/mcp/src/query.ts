@@ -78,6 +78,13 @@ function clean(value: unknown, name = ''): unknown {
     : text;
 }
 
+/** Connects with the configured URL. Throws with the reason when queries would not work. */
+export async function checkDatabase(root: string): Promise<void> {
+  const url = lookupEnv(root, loadConfig(root)?.mcp?.database?.urlEnv ?? '') ?? '';
+  const isMongo = url.startsWith('mongodb');
+  await databaseQuery(root, isMongo ? { collection: 'nest_boost_check' } : { sql: 'SELECT 1' });
+}
+
 export async function databaseQuery(root: string, query: Query) {
   // Read again on every call, so turning it off works at once.
   const settings = loadConfig(root)?.mcp?.database;

@@ -18,11 +18,16 @@ export function readText(path: string): string | undefined {
 
 export const toLf = (text: string): string => text.replaceAll('\r\n', '\n');
 
+/** Whether applying the change would alter the disk. */
+export const isPending = ({ path, content }: FileChange): boolean =>
+  readText(path) !== (content ?? undefined);
+
 /** Applies changes and returns the paths that actually differed on disk. */
 export function applyChanges(changes: FileChange[]): string[] {
   const changed: string[] = [];
-  for (const { path, content } of changes) {
-    if (readText(path) === (content ?? undefined)) continue;
+  for (const change of changes) {
+    if (!isPending(change)) continue;
+    const { path, content } = change;
     const dir = dirname(path);
     if (content === null) {
       rmSync(path);

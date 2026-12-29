@@ -66,6 +66,9 @@ async function reply(produce: () => unknown) {
   }
 }
 
+export { createInspector } from './app.js';
+export { checkDatabase } from './query.js';
+
 /** Serves the nest-boost tools for the project at `root` over stdio. */
 export function serve(root: string): void {
   const inspect = createInspector(root);

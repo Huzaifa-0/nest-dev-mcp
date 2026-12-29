@@ -7,6 +7,7 @@ const HELP = `Usage: nest-boost <command>
 
   install [--yes]   Choose agents and features, then write their files
   update            Refresh generated files from nest-boost.json
+  doctor            Check the setup and explain what is wrong
   mcp [folder]      Start the MCP server on stdio (agents run this)
 `;
 
@@ -31,7 +32,16 @@ async function main(): Promise<void> {
     return;
   }
 
-  let result;
+  if (command === 'doctor') {
+    const { doctor } = await import('./doctor.js');
+    for await (const { status, text } of doctor(root)) {
+      console.log(`${{ ok: 'ok   ', warn: 'warn ', fail: 'FAIL ' }[status]} ${text}`);
+      if (status === 'fail') process.exitCode = 1;
+    }
+    return;
+  }
+
+  let result: Awaited<ReturnType<typeof install>>;
   if (command === 'install') result = await install(root, { yes: values.yes });
   else if (command === 'update') result = await update(root);
   else throw new Error(`Unknown command "${command}"\n\n${HELP}`);
@@ -39,6 +49,7 @@ async function main(): Promise<void> {
   for (const file of result.changed) console.log(`updated ${file}`);
   if (result.changed.length === 0) console.log('Already up to date.');
   for (const warning of result.warnings) console.warn(`warning: ${warning}`);
+  if (result.tip) console.log(`tip: ${result.tip}`);
 }
 
 main().catch((error: unknown) => {

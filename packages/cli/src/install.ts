@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import * as p from '@clack/prompts';
 import { agents, claudeCode } from '@nest-boost/agents';
-import { type Config, configSchema, loadConfig } from '@nest-boost/core';
+import { type Config, configSchema, loadConfig, resolveVersion } from '@nest-boost/core';
 import { loadPlugins } from './plugins.js';
 import { sync, type SyncResult } from './sync.js';
 
@@ -72,7 +72,18 @@ async function promptConfig(root: string, initial: Config): Promise<Config> {
   return config;
 }
 
-export async function install(root: string, options: { yes: boolean }): Promise<SyncResult> {
+/** Our skills leave out what the official ones, written for NestJS 12, cover better. */
+function officialSkillsTip(root: string): string | undefined {
+  const isNest12 = resolveVersion(root, '@nestjs/core')?.startsWith('12.');
+  const dirs = ['.claude/skills', '.agents/skills', '.cursor/skills'];
+  if (!isNest12 || dirs.some((dir) => existsSync(join(root, dir, 'nestjs/SKILL.md')))) return;
+  return 'NestJS publishes official skills for version 12 that go well with these: npx @nestjs/skills add --agent all';
+}
+
+export async function install(
+  root: string,
+  options: { yes: boolean },
+): Promise<SyncResult & { tip?: string | undefined }> {
   if (!existsSync(join(root, 'package.json'))) {
     throw new Error('No package.json here. Run nest-boost from your project root.');
   }
@@ -87,7 +98,7 @@ export async function install(root: string, options: { yes: boolean }): Promise<
   if (config.mcp && !existsSync(join(root, config.mcp.entry))) {
     result.warnings.push(`${config.mcp.entry} does not exist. Set mcp.entry in nest-boost.json.`);
   }
-  return result;
+  return { ...result, tip: config.skills ? officialSkillsTip(root) : undefined };
 }
 
 export async function update(root: string): Promise<SyncResult> {

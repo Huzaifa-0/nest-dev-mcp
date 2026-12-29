@@ -2,7 +2,17 @@
 
 Helps AI coding agents write better NestJS code. Inspired by [Laravel Boost](https://laravel.com/docs/boost).
 
-**Status:** early development, not on npm yet. `install`, `update` and the first MCP tools work for Claude Code, Cursor, Codex, GitHub Copilot and Junie.
+**Status:** early development, not on npm yet.
+
+## Quick start
+
+```sh
+npm install --save-dev @nest-boost/cli
+npx nest-boost install   # choose agents and features
+npx nest-boost doctor    # check that everything works
+```
+
+Then restart your agent, and approve the `nest-boost` MCP server if it asks.
 
 ## What `install` writes
 
@@ -32,11 +42,13 @@ You get only what matches your installed versions:
 
 | Area           | Packages                                                                             |
 | -------------- | ------------------------------------------------------------------------------------ |
-| NestJS         | Core 10, 11 and 12, testing, guards                                                  |
+| NestJS         | Core 10, 11 and 12, guards, testing on 10 and 11                                     |
 | Databases      | TypeORM 0.3 and 1, Prisma 5 to 7, Mongoose with `@nestjs/mongoose` 10 to 12          |
-| Validation     | class-validator, and schemas such as Zod on NestJS 12                                |
+| Validation     | class-validator                                                                      |
 | Configuration  | `@nestjs/config` 3, 4 and 12                                                         |
 | Authentication | `@nestjs/jwt`, `@nestjs/passport`, `@nestjs/authentication`, `@nestjs/authorization` |
+
+On NestJS 12, add the [official skills](https://github.com/nestjs/agent-skills) as well: `npx @nestjs/skills add --agent all`. They cover testing, schema validation, and the authentication and authorization packages in more depth, so nest-boost has no skills for those. Projects from `nest new` may already have them.
 
 ## Project rules
 
@@ -121,6 +133,15 @@ const app = await NestFactory.create(AppModule, { logger });
 ```
 
 It prints like Nest's default logger and also writes to `.nest-boost/`, which ignores itself in git. Common secret formats are redacted, but treat the file as sensitive.
+
+## Security
+
+nest-boost runs on your computer with your permissions, for development only.
+
+- The MCP server uses stdio and opens no port. It loads your compiled app, so its top-level code runs.
+- It sends nothing by itself, but what a tool returns goes to your agent's AI provider. Database rows and `.env` values are off until you turn them on.
+- Logs and database rows can contain text written by others, including text meant to mislead an agent. Review what an agent does after reading them, and keep its permission prompts on.
+- Rules in `.ai/rules` and plugins in `nest-boost.json` steer agents or run code. Review changes to them like code.
 
 ## Development
 

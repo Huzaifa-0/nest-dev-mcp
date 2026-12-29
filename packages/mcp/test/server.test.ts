@@ -1,7 +1,8 @@
-import { mkdirSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
+import { mkdirSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { call, connect, example, fixture, root, useEntry } from './client.js';
+import { linkModules } from './link.js';
 
 it.each(['auto', 'legacy'] as const)('lists its tools to %s clients', async (mode) => {
   const { tools } = await (await connect(example, mode)).listTools();
@@ -88,7 +89,7 @@ it('picks up rebuilds and warns about stale ones', async () => {
     class ${name} {} Module({})(${name}); exports.AppModule = ${name};`;
   mkdirSync(join(root, 'dist'));
   mkdirSync(join(root, 'src'));
-  symlinkSync(fixture('nest-11/node_modules'), join(root, 'node_modules'), 'junction');
+  linkModules(fixture('nest-11'), root);
 
   write('src/app.module.ts', '', 1000);
   write('dist/app.module.js', build('First'), 2000);

@@ -1,9 +1,10 @@
-import { mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { urlHosts } from '../src/query.js';
 import { call, connect, fixture, root } from './client.js';
+import { linkModules } from './link.js';
 
 // SQLite always runs. The others need a throwaway server, as in the CI "databases" job:
 //   TEST_POSTGRES_URL, TEST_MYSQL_URL, TEST_MONGODB_URL
@@ -20,7 +21,7 @@ const setUrl = (url: string, more = '') =>
   writeFileSync(join(root, '.env'), `DATABASE_URL="${url}"\n${more}`);
 
 beforeEach(() => {
-  symlinkSync(fixture('databases/node_modules'), join(root, 'node_modules'), 'junction');
+  linkModules(fixture('databases'), root);
   configure({ database: {} });
 });
 

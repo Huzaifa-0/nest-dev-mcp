@@ -1,9 +1,10 @@
 import { spawnSync } from 'node:child_process';
-import { cpSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, expect, it } from 'vitest';
+import { linkModules } from '../../mcp/test/link.js';
 
 // Runs the built CLI, so `pnpm build` must come first.
 const cli = fileURLToPath(new URL('../dist/index.js', import.meta.url));
@@ -15,7 +16,7 @@ beforeEach(() => {
   for (const item of ['package.json', 'src', 'dist']) {
     cpSync(join(example, item), join(root, item), { recursive: true });
   }
-  symlinkSync(join(example, 'node_modules'), join(root, 'node_modules'), 'junction');
+  linkModules(example, root);
 });
 afterEach(() => rmSync(root, { recursive: true, force: true, maxRetries: 5 }));
 

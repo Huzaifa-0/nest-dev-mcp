@@ -55,7 +55,7 @@ it.each([
   writeFileSync(join(root, 'package.json'), pkg);
   const { stdout, stderr } = run('install', '--yes');
   expect(stdout.includes('updated CLAUDE.md')).toBe(supported);
-  expect(stdout.includes('nestjs-testing/SKILL.md')).toBe(supported);
+  expect(stdout.includes('nestjs-guards/SKILL.md')).toBe(supported);
   expect(stderr.includes('No guidelines match')).toBe(!supported);
 });
 
@@ -111,8 +111,8 @@ describe('several agents', () => {
     );
     expect(new Set(files).size).toBe(files.length);
     expect(read('AGENTS.md')).toBe(read('CLAUDE.md'));
-    expect(read('.agents/skills/nestjs-testing/SKILL.md')).toBe(
-      read('.claude/skills/nestjs-testing/SKILL.md'),
+    expect(read('.agents/skills/nestjs-testing-jest/SKILL.md')).toBe(
+      read('.claude/skills/nestjs-testing-jest/SKILL.md'),
     );
     expect(read('.cursor/mcp.json')).toMatchInlineSnapshot(`
       "{
@@ -142,11 +142,11 @@ describe('several agents', () => {
   });
 
   it('reports a user-edited shared skill once', () => {
-    mkdirSync(join(root, '.agents/skills/nestjs-testing'), { recursive: true });
-    writeFileSync(join(root, '.agents/skills/nestjs-testing/SKILL.md'), 'mine');
+    mkdirSync(join(root, '.agents/skills/nestjs-testing-jest'), { recursive: true });
+    writeFileSync(join(root, '.agents/skills/nestjs-testing-jest/SKILL.md'), 'mine');
     configure({ agents: ['cursor', 'codex', 'copilot', 'junie'] });
     expect(run('install', '--yes').stderr.match(/your own content/g)).toHaveLength(1);
-    expect(read('.agents/skills/nestjs-testing/SKILL.md')).toBe('mine');
+    expect(read('.agents/skills/nestjs-testing-jest/SKILL.md')).toBe('mine');
   });
 
   it('does not hide an existing AGENTS.md from Claude Code', () => {
@@ -154,6 +154,15 @@ describe('several agents', () => {
     run('install', '--yes');
     expect(read('AGENTS.md')).toMatch(/^# My rules\n[^]*## NestJS/);
     expect(snapshot()).not.toHaveProperty('CLAUDE.md');
+  });
+
+  it('uses AGENTS.md when CLAUDE.md only imports it, as in projects from nest new', () => {
+    writeFileSync(join(root, 'AGENTS.md'), '# Ours\n');
+    writeFileSync(join(root, 'CLAUDE.md'), '@AGENTS.md\n');
+    configure({ agents: ['claude-code', 'codex'] });
+    run('install', '--yes');
+    expect(read('CLAUDE.md')).toBe('@AGENTS.md\n');
+    expect(read('AGENTS.md').match(/## NestJS/g)).toHaveLength(1);
   });
 
   it('loads agents from plugins', () => {

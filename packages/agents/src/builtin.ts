@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import type { Agent } from '@nest-boost/core';
+import { type Agent, BLOCK_START, readText } from '@nest-boost/core';
 
 // Sources and the reasons behind each path: docs/decisions/007-agent-files.md
 const AGENTS_MD = 'AGENTS.md';
@@ -24,6 +24,10 @@ export const claudeCode: Agent = {
   detect: (root) => hasAny(root, ['.claude', 'CLAUDE.md']),
   // Claude Code stops reading AGENTS.md once a CLAUDE.md exists, so creating one would hide it.
   supportsGuidelines: (root) => {
+    // `nest new` writes a CLAUDE.md that only imports AGENTS.md. Writing to both would load the text twice.
+    const own = readText(join(root, 'CLAUDE.md')) ?? '';
+    if (/^@(\.\/)?AGENTS\.md\s*$/m.test(own) && !own.includes(BLOCK_START))
+      return { file: AGENTS_MD };
     const readsAgentsMd =
       existsSync(join(root, AGENTS_MD)) &&
       !foldersToGitRoot(root).some((dir) => hasAny(dir, ['CLAUDE.md', '.claude/CLAUDE.md']));

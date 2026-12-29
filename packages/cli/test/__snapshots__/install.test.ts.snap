@@ -140,12 +140,12 @@ Services open transactions, repositories never do. ...
 
 <!-- nest-boost:managed sha256=67834367b1c8f2a1484e99cca51aaae59b349f78f63aba991334c9fd34ea485c -->
 ",
-  ".claude/skills/nestjs-testing/SKILL.md": "---
-name: nestjs-testing
+  ".claude/skills/nestjs-testing-jest/SKILL.md": "---
+name: nestjs-testing-jest
 description: Write or fix unit and e2e tests for NestJS controllers, providers and modules using @nestjs/testing. Use when adding tests, mocking injected providers, or debugging dependency resolution errors in a testing module.
 metadata:
   package: '@nestjs/testing'
-  versionRange: '^10.0.0 || ^11.0.0 || ^12.0.0'
+  versionRange: '^10.0.0 || ^11.0.0'
 ---
 
 # Testing NestJS code
@@ -153,8 +153,6 @@ metadata:
 ## Test runner
 
 \`@nestjs/testing\` works with any runner, so use the one in \`package.json\`. The examples use Jest; with Vitest, import \`vi\` from \`vitest\` and write \`vi.fn()\`.
-
-On NestJS 12, Jest needs Node.js 24.9 or later. Older versions fail with \`ERR_REQUIRE_ASYNC_MODULE\`, which is a runtime problem and not a bug in the test.
 
 ## Unit tests
 
@@ -197,7 +195,7 @@ await app.init();
 - A global guard: it must be registered as \`{ provide: APP_GUARD, useExisting: AuthGuard }\` with \`AuthGuard\` also in \`providers\`. Then \`.overrideProvider(AuthGuard)\` works. With \`useClass\`, the override has no effect.
 - Keep at least one e2e test with the real guard, so a route left open by mistake is noticed.
 
-<!-- nest-boost:managed sha256=808110418bad872e066a56dcede12961ea6bd05221e9cc517a42d55b32989b78 -->
+<!-- nest-boost:managed sha256=0f74065065d01407f81815f827c4c0cf5ee362ad52e0127aea6dc62f7ebebab2 -->
 ",
   ".mcp.json": "{
   "mcpServers": {

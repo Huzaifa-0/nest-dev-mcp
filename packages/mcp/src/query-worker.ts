@@ -11,6 +11,8 @@ export interface Query {
   collection?: string | undefined;
   filter?: Record<string, unknown> | undefined;
   pipeline?: Record<string, unknown>[] | undefined;
+  /** MongoDB only: list the collections instead of reading one. */
+  describe?: boolean;
 }
 export interface QueryJob {
   kind: 'postgres' | 'mysql' | 'sqlite' | 'mongodb';
@@ -143,6 +145,43 @@ async function sqlite({ url, query, maxRows }: QueryJob): Promise<unknown[]> {
   });
 }
 
+/** Collections have no fixed columns, so the field types come from a few documents. */
+async function describeCollections(db: {
+  listCollections(): { toArray(): Promise<{ name: string; type?: string }[]> };
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  collection(name: string): any;
+}): Promise<unknown[]> {
+  const found = (await db.listCollections().toArray())
+    .filter(({ name }) => !name.startsWith('system.'))
+    .sort((a, b) => (a.name < b.name ? -1 : 1));
+  const result: unknown[] = [];
+  for (const { name, type } of found) {
+    const collection = db.collection(name);
+    const fields: Record<string, Set<string>> = {};
+    for (const document of await collection
+      .find({}, { maxTimeMS: TIMEOUT_MS })
+      .limit(20)
+      .toArray()) {
+      for (const [field, value] of Object.entries(document)) {
+        (fields[field] ??= new Set()).add(value === null ? 'null' : Object(value).constructor.name);
+      }
+    }
+    const indexes = type === 'view' ? [] : await collection.indexes();
+    result.push({
+      name,
+      ...(type === 'view' && { type }),
+      fields: Object.fromEntries(
+        Object.entries(fields).map(([field, types]) => [field, [...types].join(' | ')]),
+      ),
+      indexes: indexes.map(({ key, unique }: { key: object; unique?: boolean }) => ({
+        fields: key,
+        ...(unique && { unique }),
+      })),
+    });
+  }
+  return result;
+}
+
 async function mongodb(job: QueryJob): Promise<unknown[]> {
   const { url, query, maxRows, allowRemote } = job;
   const driver = loadDriver('mongodb', 'mongoose') ?? missing('mongodb');
@@ -154,6 +193,7 @@ async function mongodb(job: QueryJob): Promise<unknown[]> {
     ...(!allowRemote && { directConnection: true }),
     readPreference: 'primaryPreferred',
   });
+  if (query.describe) return describeCollections(client.db());
   const collection = client.db().collection(query.collection);
   const options = { maxTimeMS: TIMEOUT_MS };
   const cursor = query.pipeline

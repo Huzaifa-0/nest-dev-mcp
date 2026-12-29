@@ -245,11 +245,13 @@ function describeMongoose(modules: NestModule[], require: NodeJS.Require): Schem
 export async function describeSchemas(
   modules: NestModule[],
   require: NodeJS.Require,
+  describeDrizzle: () => SchemaInfo | undefined,
 ): Promise<SchemaInfo[]> {
   const result: SchemaInfo[] = [];
   for (const [orm, describe] of [
     ['typeorm', describeTypeOrm],
     ['mongoose', describeMongoose],
+    ['drizzle', describeDrizzle],
   ] as const) {
     try {
       const schema = await describe(modules, require);

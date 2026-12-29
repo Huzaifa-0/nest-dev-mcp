@@ -31,6 +31,11 @@ async function query(args: object) {
 }
 
 const SETUP = [
+  'DROP TABLE IF EXISTS nb_child',
+  'DROP TABLE IF EXISTS nb_parent',
+  "CREATE TABLE nb_parent (id INTEGER NOT NULL, code VARCHAR(20) DEFAULT 'x', PRIMARY KEY (id), UNIQUE (code))",
+  'CREATE TABLE nb_child (parent_id INTEGER, note VARCHAR(9), FOREIGN KEY (parent_id) REFERENCES nb_parent (id))',
+  'CREATE INDEX nb_note ON nb_child (note)',
   'DROP TABLE IF EXISTS nb_users',
   'CREATE TABLE nb_users (id INTEGER, name VARCHAR(2000), password VARCHAR(50))',
   "INSERT INTO nb_users VALUES (1, 'Ann', 'hunter2'), (2, 'Bob', 'hunter2')",
@@ -55,6 +60,31 @@ async function expectReadOnly(extra: string[]) {
     expect((await query({ sql })).isError, sql).toBe(true);
   }
   expect(await users()).toEqual(before);
+}
+
+/** The live schema must show the same facts for every SQL database, each in its own words. */
+async function expectLiveSchema() {
+  const read = async (table: string) => {
+    const result = await call('database_schema', { live: true, table });
+    expect(result.isError, result.text).toBe(false);
+    return result.json().tables;
+  };
+  const [parent] = await read('nb_parent');
+  expect(parent.columns).toEqual([
+    { name: 'id', type: expect.stringMatching(/^int/i) },
+    {
+      name: 'code',
+      type: expect.stringMatching(/\(20\)/),
+      nullable: true,
+      default: expect.stringContaining('x'),
+    },
+  ]);
+  expect(parent.constraints).toHaveLength(2);
+  expect(parent.constraints).toContain('PRIMARY KEY (id)');
+  expect(parent.constraints).toContain('UNIQUE (code)');
+  const [child] = await read('nb_child');
+  expect(child.constraints).toContain('FOREIGN KEY (parent_id) REFERENCES nb_parent(id)');
+  expect(child.constraints.join()).toMatch(/INDEX.*\(note\)/i);
 }
 
 const numbers = (n: number) =>
@@ -83,6 +113,8 @@ describe('SQLite', () => {
     expect(many.json().rows).toHaveLength(100);
     expect(many.json().note).toContain('first 100 rows');
   });
+
+  it('shows the real tables', expectLiveSchema);
 
   it('shortens long values and describes binary ones', async () => {
     const sql = "SELECT replace(hex(zeroblob(600)), '00', 'ab') AS text, x'0102' AS data";
@@ -136,6 +168,12 @@ describe.skipIf(!servers.postgres)('PostgreSQL', () => {
     expect((await query({ sql: 'EXPLAIN SELECT 1' })).rows.length).toBeGreaterThan(0);
   });
 
+  it('shows the real tables', async () => {
+    await expectLiveSchema();
+    const other = await call('database_schema', { live: true, table: 'nb_other' });
+    expect(other.json().tables[0].name).toBe('nb_other.nb_here');
+  });
+
   it('stops slow queries and follows a Prisma schema parameter', async () => {
     expect((await query({ sql: 'SELECT pg_sleep(30)' })).text).toMatch(/statement timeout/);
     setUrl(`${url}${url.includes('?') ? '&' : '?'}schema=nb_other`);
@@ -161,6 +199,8 @@ describe.skipIf(!servers.mysql)('MySQL', () => {
     setUrl(url);
     await connect(root);
   });
+
+  it('shows the real tables', expectLiveSchema);
 
   it('reads, limits and refuses to write', async () => {
     await expectReadOnly([
@@ -197,6 +237,18 @@ describe.skipIf(!servers.mongodb)('MongoDB', () => {
     await connect(root);
   });
 
+  it('shows the real collections', async () => {
+    const result = await call('database_schema', { live: true, table: 'nb_users' });
+    expect(result.json().tables).toEqual([
+      {
+        name: 'nb_users',
+        fields: { _id: 'ObjectId', name: 'String', login: 'Object' },
+        indexes: [{ fields: { _id: 1 } }],
+      },
+    ]);
+    expect(result.text).not.toMatch(/hunter2|Ann/);
+  });
+
   it('finds and aggregates, but does not write or run code', async () => {
     const collection = 'nb_users';
     const ann = { _id: { $oid: id }, name: 'Ann', login: { password: '[redacted]' } };
@@ -227,7 +279,8 @@ describe('limits on where and when it runs', () => {
     configure({ database: {} });
     expect(await tools()).toContain('database_query');
     configure({});
-    expect((await query({ sql: 'SELECT 1' })).text).toMatch(/database_query is off/);
+    expect((await call('database_schema', { live: true })).text).toMatch(/is off/);
+    expect((await query({ sql: 'SELECT 1' })).text).toMatch(/Reading the database is off/);
   });
 
   it.each([

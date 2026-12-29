@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import * as p from '@clack/prompts';
 import { agents, claudeCode } from '@nest-dev-mcp/agents';
 import { type Config, configSchema, loadConfig, resolveVersion } from '@nest-dev-mcp/core';
+import { findApps } from '@nest-dev-mcp/mcp';
 import { loadPlugins } from './plugins.js';
 import { sync, type SyncResult } from './sync.js';
 
@@ -19,6 +20,8 @@ function defaultConfig(root: string): Config {
     mcp: DEFAULT_MCP,
   });
 }
+
+const isMonorepo = (root: string) => findApps(root).some((app) => app.name);
 
 async function ask<T>(prompt: Promise<T>): Promise<Exclude<T, symbol>> {
   const answer = await prompt;
@@ -58,8 +61,10 @@ async function promptConfig(root: string, initial: Config): Promise<Config> {
     skills: features.includes('skills'),
     rules: features.includes('rules'),
   };
-  if (features.includes('mcp')) {
-    const current = mcp ?? DEFAULT_MCP;
+  if (features.includes('mcp')) config.mcp = mcp ?? DEFAULT_MCP;
+  // The apps of a monorepo are found through nest-cli.json.
+  if (config.mcp && !isMonorepo(root)) {
+    const current = config.mcp;
     const entry = await ask(
       p.text({
         message: 'Where is your root module?',
@@ -95,7 +100,7 @@ export async function install(
   }
   const config = options.yes ? initial : await promptConfig(root, initial);
   const result = sync(root, config, { writeConfig: true });
-  if (config.mcp && !existsSync(join(root, config.mcp.entry))) {
+  if (config.mcp && !isMonorepo(root) && !existsSync(join(root, config.mcp.entry))) {
     result.warnings.push(`${config.mcp.entry} does not exist. Set mcp.entry in nest-dev-mcp.json.`);
   }
   return { ...result, tip: config.skills ? officialSkillsTip(root) : undefined };

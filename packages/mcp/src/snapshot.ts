@@ -50,11 +50,11 @@ export interface HandlerInfo {
 }
 
 export interface SchemaInfo {
-  orm: 'typeorm' | 'mongoose';
+  orm: 'typeorm' | 'mongoose' | 'drizzle';
   notes?: string[];
   error?: string;
   /** Tables or collections. */
-  tables: { name: string; entity: string; [detail: string]: unknown }[];
+  tables: { name: string; entity?: string; [detail: string]: unknown }[];
 }
 
 export interface Snapshot {

@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { type Config, CONFIG_FILE, loadConfig, readText, resolveVersion } from '@nest-dev-mcp/core';
-import { checkDatabase, createInspector } from '@nest-dev-mcp/mcp';
+import { checkDatabase, createInspector, findApps } from '@nest-dev-mcp/mcp';
 import { loadPlugins } from './plugins.js';
 import { sync } from './sync.js';
 
@@ -54,6 +54,13 @@ function startServer(root: string): Promise<void> {
 }
 
 async function* checkMcp(root: string, mcp: NonNullable<Config['mcp']>): AsyncGenerator<Check> {
+  let apps;
+  try {
+    apps = findApps(root);
+  } catch (error) {
+    yield fail(reason(error));
+    return;
+  }
   try {
     await startServer(root);
     yield ok('The MCP server starts.');
@@ -61,13 +68,17 @@ async function* checkMcp(root: string, mcp: NonNullable<Config['mcp']>): AsyncGe
     yield fail(`The MCP server does not start: ${reason(error)}`);
   }
 
-  try {
-    const { snapshot, warning } = await createInspector(root)();
-    const { modules, routes } = snapshot;
-    yield ok(`The app loads: ${modules.length} modules, ${routes.length} routes.`);
-    if (warning) yield warn(warning);
-  } catch (error) {
-    yield fail(reason(error));
+  const inspect = createInspector(root);
+  for (const { name } of apps) {
+    try {
+      const { snapshot, warning } = await inspect(name);
+      const { modules, routes } = snapshot;
+      const app = name ? `The app ${name}` : 'The app';
+      yield ok(`${app} loads: ${modules.length} modules, ${routes.length} routes.`);
+      if (warning) yield warn(name ? `${name}: ${warning}` : warning);
+    } catch (error) {
+      yield fail(reason(error));
+    }
   }
 
   if (mcp.database) {

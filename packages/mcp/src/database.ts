@@ -1,6 +1,8 @@
 import { projectDependencies } from '@nest-dev-mcp/core';
 import type { InspectResult } from './app.js';
+import { readLiveSchema } from './live-schema.js';
 import { type PrismaSchema, readPrismaSchema } from './prisma.js';
+import { findConnection } from './query.js';
 import { redact } from './redact.js';
 
 // Above this, a call without a filter lists names only, to keep the answer small.
@@ -26,6 +28,22 @@ function describePrisma({ files, provider, blocks }: PrismaSchema, table?: strin
   return { ...base, schema: [text, ...enums.map((b) => b.text)].filter(Boolean).join('\n\n') };
 }
 
+function pickTables<T extends { tables: { name: string; entity?: string }[] }>(
+  { tables, ...rest }: T,
+  table?: string,
+) {
+  const matching = tables.filter(
+    (t) => !table || includes(t.name, table) || includes(t.entity ?? '', table),
+  );
+  if (table || tables.length <= MAX_FULL) return { ...rest, tables: matching };
+  return { ...rest, hint: HINT, tables: tables.map((t) => t.name) };
+}
+
+/** The schema the database really has. */
+export async function liveSchema(root: string, table?: string) {
+  return pickTables(await readLiveSchema(root, findConnection(root)), table);
+}
+
 /** The schema as the code defines it. Nothing connects to the database. */
 export async function databaseSchema(
   root: string,
@@ -36,7 +54,8 @@ export async function databaseSchema(
   const databases: unknown[] = prisma ? [describePrisma(prisma, table)] : [];
   // A Prisma project without another ORM does not need its app loaded.
   const dependencies = projectDependencies(root);
-  if (prisma && !dependencies.typeorm && !dependencies.mongoose) return { databases };
+  if (prisma && !['typeorm', 'mongoose', 'drizzle-orm'].some((orm) => dependencies[orm]))
+    return { databases };
 
   let app: InspectResult;
   try {
@@ -46,19 +65,10 @@ export async function databaseSchema(
     const warning = `Only Prisma is shown. ${redact((error as Error).message)}`;
     return { warning, databases };
   }
-  const { snapshot, warning } = app;
-  for (const { tables, error, ...rest } of snapshot.schemas) {
-    const matching = tables.filter(
-      (t) => !table || includes(t.name, table) || includes(t.entity, table),
-    );
-    const brief = !table && tables.length > MAX_FULL;
-    databases.push({
-      ...rest,
-      ...(error && { error: redact(error) }),
-      ...(brief && { hint: HINT }),
-      tables: brief ? matching.map((t) => t.name) : matching,
-    });
+  const { snapshot, ...info } = app;
+  for (const { error, ...schema } of snapshot.schemas) {
+    databases.push({ ...pickTables(schema, table), ...(error && { error: redact(error) }) });
   }
-  if (databases.length === 0) return 'No TypeORM, Mongoose or Prisma schema was found.';
-  return { warning, databases };
+  if (databases.length === 0) return 'No TypeORM, Mongoose, Prisma or Drizzle schema was found.';
+  return { ...info, databases };
 }

@@ -16,6 +16,8 @@ export const configSchema = z.looseObject({
     .looseObject({
       entry: z.string().min(1).default('src/app.module.ts'),
       exportName: z.string().min(1).default('AppModule'),
+      /** Apps of a monorepo that nest-cli.json does not list, by name, with their compiled main file. */
+      projects: z.record(z.string().min(1), z.string().min(1)).optional(),
       sideEffects: z.enum(['safe']).default('safe'),
       /** Turns on the database_query tool. */
       database: z

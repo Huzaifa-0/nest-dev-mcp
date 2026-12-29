@@ -2,9 +2,11 @@
  * Runs in a child process: `introspect.js <compiled entry> <export name>`.
  * Loads the user's application with the user's own NestJS and sends back a description of it.
  */
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { recordDrizzle } from './drizzle.js';
 import { describeHandlers } from './handlers.js';
 import {
   asArray,
@@ -161,6 +163,54 @@ function globalName({ isAlias, inject, metatype, instance }: Wrapper): string {
   return enhancerName(metatype ?? instance);
 }
 
+const CAPTURE_MS = 15_000;
+
+/**
+ * Finds the root module. A main file calls NestFactory, which is replaced here: it hands over the
+ * module and never answers, so nothing after that call runs and no server starts.
+ */
+async function loadRootModule(
+  entry: string,
+  exportName: string,
+  factory: Record<string, unknown>,
+  load: (file: string) => Promise<Record<string, unknown>>,
+): Promise<unknown> {
+  const text = readFileSync(entry, 'utf8');
+  if (text.includes('Nest application successfully started')) {
+    throw new Error(
+      `${entry} has NestJS itself bundled into it, so it cannot be loaded safely. ` +
+        'Keep node_modules external in your bundler, or build with tsc.',
+    );
+  }
+  const methods = ['create', 'createMicroservice', 'createApplicationContext'];
+  let timer: NodeJS.Timeout | undefined;
+  const captured = new Promise<unknown>((resolve, reject) => {
+    for (const method of methods) {
+      factory[method] = (module: unknown) => {
+        resolve(module);
+        return new Promise(() => {});
+      };
+    }
+    timer = setTimeout(
+      () => reject(new Error(`${entry} did not create a Nest app within ${CAPTURE_MS / 1000} s.`)),
+      CAPTURE_MS,
+    );
+  });
+  const exported = load(entry).then((exports) => {
+    const nested = exports.default as Record<string, unknown> | undefined;
+    const module = exports[exportName] ?? nested?.[exportName];
+    if (typeof module === 'function') return module;
+    if (/\bNestFactory\b/.test(text)) return captured;
+    throw new Error(`${entry} does not export "${exportName}". Set mcp.exportName.`);
+  });
+  try {
+    return await Promise.race([captured, exported]);
+  } finally {
+    clearTimeout(timer);
+    for (const method of methods) delete factory[method]; // Back to the class's own methods.
+  }
+}
+
 async function introspect(entry: string, exportName: string): Promise<Snapshot> {
   // Resolve from the application, so we use its copy of NestJS and not one of our own.
   const require = createRequire(entry);
@@ -169,11 +219,8 @@ async function introspect(entry: string, exportName: string): Promise<Snapshot> 
   const core = await load(corePath);
   const common = await load(require.resolve('@nestjs/common'));
 
-  const exported = await load(entry);
-  const AppModule = exported[exportName] ?? exported.default?.[exportName];
-  if (typeof AppModule !== 'function') {
-    throw new Error(`${entry} does not export "${exportName}". Set mcp.exportName.`);
-  }
+  const describeDrizzle = await recordDrizzle(require, load);
+  const AppModule = await loadRootModule(entry, exportName, core.NestFactory, load);
 
   // We only need the module graph. Two private steps after building it are skipped:
   // - Resolving dependencies. It fails on broken wiring, which is what inspect_provider explains.
@@ -205,7 +252,7 @@ async function introspect(entry: string, exportName: string): Promise<Snapshot> 
     modules: modules.map(describeModule),
     providers: modules.flatMap(describeProviders),
     handlers: modules.flatMap(describeHandlers),
-    schemas: await describeSchemas(modules, require),
+    schemas: await describeSchemas(modules, require, describeDrizzle),
   };
 }
 

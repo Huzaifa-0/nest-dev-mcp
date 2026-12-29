@@ -3,8 +3,8 @@ import { McpServer } from '@modelcontextprotocol/server';
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
 import { z } from 'zod';
 import { applyChanges, loadConfig, planRule, planRulesIndex } from '@nest-dev-mcp/core';
-import { createInspector } from './app.js';
-import { databaseSchema } from './database.js';
+import { createInspector, findApps } from './app.js';
+import { databaseSchema, liveSchema } from './database.js';
 import { searchNestDocs } from './docs.js';
 import { getConfig } from './env.js';
 import { lastError, readLogs } from './logs.js';
@@ -58,6 +58,21 @@ function areRulesEnabled(root: string): boolean {
   }
 }
 
+/** Lets a tool choose an app. Only monorepos need it, so others do not see it. */
+function projectInput(root: string) {
+  let names: string[] = [];
+  try {
+    names = findApps(root).flatMap(({ name }) => name ?? []);
+  } catch {
+    // The tools report an invalid config.
+  }
+  const project = z
+    .string()
+    .optional()
+    .describe(`The app to read: ${names.join(', ')}`);
+  return (names.length > 1 ? { project } : {}) as { project: typeof project };
+}
+
 async function reply(produce: () => unknown) {
   try {
     const value = await produce();
@@ -69,7 +84,7 @@ async function reply(produce: () => unknown) {
   }
 }
 
-export { createInspector } from './app.js';
+export { createInspector, findApps } from './app.js';
 export { checkDatabase } from './query.js';
 
 /** Serves the nest-dev-mcp tools for the project at `root` over stdio. */
@@ -79,6 +94,10 @@ export function serve(root: string): void {
   serveStdio(() => {
     const server = new McpServer({ name: 'nest-dev-mcp', version });
     const annotations = { readOnlyHint: true };
+    const target = projectInput(root);
+    const canQuery = isQueryEnabled(root);
+    const readLive = z.boolean().optional().describe('Read the real database, not the code');
+    const live = (canQuery ? { live: readLive } : {}) as { live: typeof readLive };
 
     server.registerTool(
       'list_routes',
@@ -87,15 +106,16 @@ export function serve(root: string): void {
           'List the HTTP routes of this NestJS app with handler, guards, pipes, interceptors and parameters. ' +
           'Reads the compiled app. A global prefix or global guards set in main.ts are not included.',
         inputSchema: z.object({
+          ...target,
           path: z.string().optional().describe('Only routes whose path contains this text'),
         }),
         annotations,
       },
-      ({ path }) =>
+      ({ path, project }) =>
         reply(async () => {
-          const { snapshot, warning } = await inspect();
+          const { snapshot, ...info } = await inspect(project);
           const routes = snapshot.routes.filter((r) => !path || r.path.includes(path));
-          return { warning, globalEnhancers: snapshot.globalEnhancers, routes };
+          return { ...info, globalEnhancers: snapshot.globalEnhancers, routes };
         }),
     );
 
@@ -105,13 +125,13 @@ export function serve(root: string): void {
         description:
           'List the modules of this NestJS app with their imports, controllers, providers and exports. ' +
           'Use it to find where a provider lives or why it cannot be injected. Reads the compiled app.',
-        inputSchema: z.object({}),
+        inputSchema: z.object({ ...target }),
         annotations,
       },
-      () =>
+      ({ project }) =>
         reply(async () => {
-          const { snapshot, warning } = await inspect();
-          return { warning, nestVersion: snapshot.nestVersion, modules: snapshot.modules };
+          const { snapshot, ...info } = await inspect(project);
+          return { ...info, nestVersion: snapshot.nestVersion, modules: snapshot.modules };
         }),
     );
 
@@ -123,14 +143,15 @@ export function serve(root: string): void {
           'A dependency with "from": null cannot be resolved, which is the cause of "Nest can\'t resolve dependencies". ' +
           'Reads the compiled app.',
         inputSchema: z.object({
+          ...target,
           name: z.string().min(1).describe('Class name or injection token, or part of one'),
         }),
         annotations,
       },
-      ({ name }) =>
+      ({ name, project }) =>
         reply(async () => {
-          const { snapshot, warning } = await inspect();
-          return { warning, ...findProviders(snapshot.providers, name) };
+          const { snapshot, ...info } = await inspect(project);
+          return { ...info, ...findProviders(snapshot.providers, name) };
         }),
     );
 
@@ -141,18 +162,19 @@ export function serve(root: string): void {
           'List what runs in this NestJS app besides HTTP routes: @OnEvent, message and event patterns, ' +
           'queue processors, cron jobs, WebSocket messages and CQRS handlers. Reads the compiled app.',
         inputSchema: z.object({
+          ...target,
           contains: z.string().optional().describe('Only entries containing this text'),
         }),
         annotations,
       },
-      ({ contains }) =>
+      ({ contains, project }) =>
         reply(async () => {
-          const { snapshot, warning } = await inspect();
+          const { snapshot, ...info } = await inspect(project);
           const text = contains?.toLowerCase();
           const handlers = snapshot.handlers.filter(
             (h) => !text || JSON.stringify(h).toLowerCase().includes(text),
           );
-          return { warning, handlers };
+          return { ...info, handlers };
         }),
     );
 
@@ -160,17 +182,25 @@ export function serve(root: string): void {
       'database_schema',
       {
         description:
-          'Show the tables or collections this app defines with TypeORM, Mongoose or Prisma: columns, relations and indexes. ' +
-          'Read from the code without connecting, so the real database can differ if migrations are pending.',
+          'Show the tables or collections this app defines with TypeORM, Mongoose, Prisma or Drizzle: columns, relations and indexes. ' +
+          'Read from the code without connecting, so the real database can differ if migrations are pending.' +
+          (live.live
+            ? ' Set "live" to read the real database instead, for example to compare the two.'
+            : ''),
         inputSchema: z.object({
+          ...target,
+          ...live,
           table: z.string().optional().describe('Only tables or entities whose name contains this'),
         }),
         annotations,
       },
-      ({ table }) => reply(() => databaseSchema(root, inspect, table)),
+      ({ table, project, live }) =>
+        reply(() =>
+          live ? liveSchema(root, table) : databaseSchema(root, () => inspect(project), table),
+        ),
     );
 
-    if (isQueryEnabled(root)) {
+    if (canQuery) {
       server.registerTool(
         'database_query',
         {

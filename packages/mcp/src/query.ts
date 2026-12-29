@@ -85,10 +85,14 @@ export async function checkDatabase(root: string): Promise<void> {
   await databaseQuery(root, isMongo ? { collection: 'nest_dev_mcp_check' } : { sql: 'SELECT 1' });
 }
 
-export async function databaseQuery(root: string, query: Query) {
+export type Connection = Pick<QueryJob, 'kind' | 'url' | 'allowRemote'>;
+
+/** The configured database, once it passes every check on where and when it may be read. */
+export function findConnection(root: string): Connection {
   // Read again on every call, so turning it off works at once.
   const settings = loadConfig(root)?.mcp?.database;
-  if (!settings) throw new Error('database_query is off. Set mcp.database in nest-dev-mcp.json.');
+  if (!settings)
+    throw new Error('Reading the database is off. Set mcp.database in nest-dev-mcp.json.');
   if (lookupEnv(root, 'NODE_ENV') === 'production') {
     throw new Error('Refused, because NODE_ENV is "production".');
   }
@@ -111,7 +115,29 @@ export async function databaseQuery(root: string, query: Query) {
       );
     }
   }
+  return { kind, url, allowRemote };
+}
 
+/** Runs a query that was already checked. */
+export async function runQuery(
+  root: string,
+  connection: Connection,
+  query: Query,
+  maxRows: number,
+): Promise<unknown[]> {
+  const result = await runChild<QueryResult>(SCRIPT, {
+    cwd: root,
+    message: { ...connection, query, maxRows } satisfies QueryJob,
+    timeoutMs: TIMEOUT_MS,
+    task: 'The query',
+  });
+  if ('error' in result) throw new Error(result.error);
+  return result.rows;
+}
+
+export async function databaseQuery(root: string, query: Query) {
+  const connection = findConnection(root);
+  const { kind } = connection;
   if (kind === 'mongodb') {
     if (!query.collection) throw new Error('This is MongoDB: pass "collection", not "sql".');
     if (query.filter && query.pipeline) throw new Error('Pass "filter" or "pipeline", not both.');
@@ -121,23 +147,16 @@ export async function databaseQuery(root: string, query: Query) {
     checkSql(kind, query.sql);
   }
 
-  const result = await runChild<QueryResult>(SCRIPT, {
-    cwd: root,
-    message: { kind, url, query, maxRows: MAX_ROWS + 1, allowRemote } satisfies QueryJob,
-    timeoutMs: TIMEOUT_MS,
-    task: 'The query',
-  });
-  if ('error' in result) throw new Error(result.error);
-
+  const all = await runQuery(root, connection, query, MAX_ROWS + 1);
   const rows: unknown[] = [];
   let size = 0;
-  for (const row of result.rows.slice(0, MAX_ROWS)) {
+  for (const row of all.slice(0, MAX_ROWS)) {
     const cleaned = clean(row);
     size += JSON.stringify(cleaned).length;
     if (size > MAX_TOTAL && rows.length > 0) break;
     rows.push(cleaned);
   }
-  const truncated = rows.length < result.rows.length;
+  const truncated = rows.length < all.length;
   return {
     rows,
     ...(truncated && { note: `Only the first ${rows.length} rows are shown. Narrow the query.` }),

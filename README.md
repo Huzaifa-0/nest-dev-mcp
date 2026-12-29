@@ -135,14 +135,16 @@ The apps in `nest-cli.json` are found automatically. Agents choose one with `pro
 
 You get only what matches your installed versions:
 
-| Area             | Packages                                                                             |
-| ---------------- | ------------------------------------------------------------------------------------ |
-| NestJS           | Core 10, 11 and 12, guards, debugging, testing on 10 and 11                          |
-| Databases        | TypeORM 0.3 and 1, Prisma 5 to 7, Drizzle, Mongoose with `@nestjs/mongoose` 10 to 12 |
-| Queues, API docs | `@nestjs/bullmq`, `@nestjs/swagger`                                                  |
-| Validation       | class-validator                                                                      |
-| Configuration    | `@nestjs/config` 3, 4 and 12                                                         |
-| Authentication   | `@nestjs/jwt`, `@nestjs/passport`, `@nestjs/authentication`, `@nestjs/authorization` |
+| Area                      | Covered                                                                              |
+| ------------------------- | ------------------------------------------------------------------------------------ |
+| NestJS 10, 11 and 12      | Request pipeline, guards, security, debugging, upgrading, testing on 10 and 11       |
+| APIs                      | Swagger, GraphQL with `@nestjs/graphql` 12 to 14                                     |
+| Real time and services    | WebSocket gateways, microservices                                                    |
+| Background work           | BullMQ queues, scheduled jobs, in-process events                                     |
+| Databases                 | TypeORM 0.3 and 1, Prisma 5 to 7, Drizzle, Mongoose with `@nestjs/mongoose` 10 to 12 |
+| Caching, health checks    | `@nestjs/cache-manager` 3 and 12, `@nestjs/terminus` 11 and 12                       |
+| Validation, configuration | class-validator, `@nestjs/config` 3, 4 and 12                                        |
+| Authentication            | `@nestjs/jwt`, `@nestjs/passport`, `@nestjs/authentication`, `@nestjs/authorization` |
 
 Run `npx nest-dev-mcp update` after upgrading dependencies. To replace a built-in, add a file with the same path under `.ai/guidelines/` or `.ai/skills/`.
 

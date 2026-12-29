@@ -18,16 +18,19 @@ function foldersToGitRoot(root: string): string[] {
   return folders;
 }
 
+/** `nest new` writes a CLAUDE.md that only imports AGENTS.md. Writing to both would load the text twice. */
+function importsAgentsMd(root: string, file: string): boolean {
+  const own = readText(join(root, file)) ?? '';
+  return /^@(\.\/)?AGENTS\.md\s*$/m.test(own) && !own.includes(BLOCK_START);
+}
+
 export const claudeCode: Agent = {
   id: 'claude-code',
   displayName: 'Claude Code',
   detect: (root) => hasAny(root, ['.claude', 'CLAUDE.md']),
   // Claude Code stops reading AGENTS.md once a CLAUDE.md exists, so creating one would hide it.
   supportsGuidelines: (root) => {
-    // `nest new` writes a CLAUDE.md that only imports AGENTS.md. Writing to both would load the text twice.
-    const own = readText(join(root, 'CLAUDE.md')) ?? '';
-    if (/^@(\.\/)?AGENTS\.md\s*$/m.test(own) && !own.includes(BLOCK_START))
-      return { file: AGENTS_MD };
+    if (importsAgentsMd(root, 'CLAUDE.md')) return { file: AGENTS_MD };
     const readsAgentsMd =
       existsSync(join(root, AGENTS_MD)) &&
       !foldersToGitRoot(root).some((dir) => hasAny(dir, ['CLAUDE.md', '.claude/CLAUDE.md']));
@@ -85,5 +88,22 @@ export const junie: Agent = {
     file: JUNIE_GUIDELINES.find((file) => existsSync(join(root, file))) ?? AGENTS_MD,
   }),
   supportsMcp: () => ({ file: '.junie/mcp/mcp.json', format: 'json' }),
+  supportsSkills: () => ({ dir: SHARED_SKILLS }),
+};
+
+const GEMINI_SETTINGS = '.gemini/settings.json';
+
+export const gemini: Agent = {
+  id: 'gemini',
+  displayName: 'Gemini CLI',
+  detect: (root) => hasAny(root, ['.gemini', 'GEMINI.md']),
+  // Reads GEMINI.md only, unless its settings name AGENTS.md or GEMINI.md imports it.
+  supportsGuidelines: (root) => {
+    const settings = readText(join(root, GEMINI_SETTINGS)) ?? '';
+    const configured = /"fileName"\s*:\s*(\[[^\]]*\]|"[^"]*")/.exec(settings)?.[1] ?? '';
+    const readsAgentsMd = configured.includes(AGENTS_MD) || importsAgentsMd(root, 'GEMINI.md');
+    return { file: readsAgentsMd ? AGENTS_MD : 'GEMINI.md' };
+  },
+  supportsMcp: () => ({ file: GEMINI_SETTINGS, format: 'json' }),
   supportsSkills: () => ({ dir: SHARED_SKILLS }),
 };

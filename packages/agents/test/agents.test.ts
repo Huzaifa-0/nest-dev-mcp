@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, expect, it } from 'vitest';
-import { agents, claudeCode, getAgent, junie, registerAgent } from '../src/index.js';
+import { agents, claudeCode, gemini, getAgent, junie, registerAgent } from '../src/index.js';
 
 let root: string;
 beforeEach(() => {
@@ -10,9 +10,9 @@ beforeEach(() => {
 });
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 
-function write(path: string) {
+function write(path: string, text = '') {
   mkdirSync(dirname(join(root, path)), { recursive: true });
-  writeFileSync(join(root, path), '');
+  writeFileSync(join(root, path), text);
 }
 
 it('looks agents up by id and registers new ones once', () => {
@@ -30,6 +30,7 @@ it.each([
   ['.codex/config.toml', ['codex']],
   ['.github/copilot-instructions.md', ['copilot']],
   ['.junie/guidelines.md', ['junie']],
+  ['.gemini/settings.json', ['gemini']],
   // Used by many projects and agents, so they identify none.
   ['.github/workflows/ci.yml', []],
   ['AGENTS.md', []],
@@ -48,7 +49,7 @@ it.each([
   [['app/AGENTS.md', 'CLAUDE.md'], 'AGENTS.md'],
 ])('with %j, Claude Code reads %s', (files, expected) => {
   mkdirSync(join(root, 'app'));
-  files.forEach(write);
+  files.forEach((file) => write(file));
   expect(claudeCode.supportsGuidelines?.(join(root, 'app'))).toEqual({ file: expected });
 });
 
@@ -58,6 +59,17 @@ it.each([
   [['.junie/guidelines.md', 'AGENTS.md'], 'AGENTS.md'],
   [['.junie/AGENTS.md', 'AGENTS.md'], '.junie/AGENTS.md'],
 ])('with %j, Junie reads %s', (files, expected) => {
-  files.forEach(write);
+  files.forEach((file) => write(file));
   expect(junie.supportsGuidelines?.(root)).toEqual({ file: expected });
+});
+
+it('writes to the file Gemini CLI reads', () => {
+  const file = () => gemini.supportsGuidelines?.(root).file;
+  expect(file()).toBe('GEMINI.md');
+  write('GEMINI.md', '# Mine\n@./AGENTS.md\n');
+  expect(file()).toBe('AGENTS.md');
+  write('GEMINI.md', '# Mine\n');
+  expect(file()).toBe('GEMINI.md');
+  write('.gemini/settings.json', '{"context": {"fileName": ["AGENTS.md", "GEMINI.md"]}}');
+  expect(file()).toBe('AGENTS.md');
 });

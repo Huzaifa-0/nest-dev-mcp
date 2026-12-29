@@ -1,5 +1,5 @@
 import type { Agent } from '@nest-dev-mcp/core';
-import { claudeCode, codex, copilot, cursor, junie } from './builtin.js';
+import { claudeCode, codex, copilot, cursor, gemini, junie } from './builtin.js';
 
 export type {
   Agent,
@@ -8,9 +8,9 @@ export type {
   PluginApi,
   SkillsTarget,
 } from '@nest-dev-mcp/core';
-export { claudeCode, codex, copilot, cursor, junie };
+export { claudeCode, codex, copilot, cursor, gemini, junie };
 
-export const agents: Agent[] = [claudeCode, cursor, codex, copilot, junie];
+export const agents: Agent[] = [claudeCode, cursor, codex, copilot, junie, gemini];
 
 /** Adds an agent. Plugins receive this function: `export default ({ registerAgent }) => ...`. */
 export function registerAgent(agent: Agent): void {

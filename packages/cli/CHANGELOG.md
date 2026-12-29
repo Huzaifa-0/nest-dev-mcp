@@ -1,5 +1,14 @@
 # nest-dev-mcp
 
+## 0.2.0
+
+### Minor Changes
+
+- 3fe7b73: `database_schema` shows Drizzle tables, and with `live` the tables the database really has. `live` needs database access turned on.
+- 14d60ab: Support Gemini CLI.
+- 3fe7b73: Support Nest CLI monorepos: tools take a `project`, and bundled apps are read through their main file. Apps of other build tools can be listed in `mcp.projects`.
+- New skills and guidelines for Drizzle, BullMQ and Swagger, and a debugging skill that uses the MCP tools.
+
 ## 0.1.0
 
 First release.

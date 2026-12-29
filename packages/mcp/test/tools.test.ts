@@ -213,7 +213,7 @@ model Post {\n  id Int @id\n}\n\nenum Role {\n  ADMIN\n}\n`,
 
   it('says so when there is nothing', async () => {
     await connect(example);
-    expect((await call('database_schema')).text).toMatch(/No TypeORM, Mongoose or Prisma/);
+    expect((await call('database_schema')).text).toMatch(/No TypeORM, Mongoose, Prisma or Drizzle/);
   });
 });
 

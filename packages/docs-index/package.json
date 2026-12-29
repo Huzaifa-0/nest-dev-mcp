@@ -2,6 +2,16 @@
   "name": "@nest-boost/docs-index",
   "version": "0.0.0",
   "description": "Offline keyword search over the NestJS documentation, by major version",
+  "keywords": [
+    "nestjs",
+    "ai",
+    "agents",
+    "mcp",
+    "claude-code",
+    "cursor",
+    "codex",
+    "copilot"
+  ],
   "license": "MIT",
   "type": "module",
   "engines": {
@@ -12,6 +22,9 @@
     "dist/index.d.ts",
     "data"
   ],
+  "publishConfig": {
+    "access": "public"
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",

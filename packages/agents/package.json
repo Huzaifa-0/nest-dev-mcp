@@ -2,6 +2,16 @@
   "name": "@nest-boost/agents",
   "version": "0.0.0",
   "description": "AI coding agent adapters for nest-boost",
+  "keywords": [
+    "nestjs",
+    "ai",
+    "agents",
+    "mcp",
+    "claude-code",
+    "cursor",
+    "codex",
+    "copilot"
+  ],
   "license": "MIT",
   "type": "module",
   "engines": {
@@ -10,6 +20,9 @@
   "files": [
     "dist"
   ],
+  "publishConfig": {
+    "access": "public"
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",

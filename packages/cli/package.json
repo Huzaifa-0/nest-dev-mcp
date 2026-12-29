@@ -2,6 +2,16 @@
   "name": "@nest-boost/cli",
   "version": "0.0.0",
   "description": "AI coding guidelines and skills for NestJS projects",
+  "keywords": [
+    "nestjs",
+    "ai",
+    "agents",
+    "mcp",
+    "claude-code",
+    "cursor",
+    "codex",
+    "copilot"
+  ],
   "license": "MIT",
   "type": "module",
   "engines": {
@@ -10,6 +20,9 @@
   "files": [
     "dist"
   ],
+  "publishConfig": {
+    "access": "public"
+  },
   "bin": {
     "nest-boost": "./dist/index.js"
   },

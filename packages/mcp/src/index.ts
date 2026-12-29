@@ -1,3 +1,4 @@
+import { createRequire } from 'node:module';
 import { McpServer } from '@modelcontextprotocol/server';
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
 import { z } from 'zod';
@@ -10,6 +11,8 @@ import { lastError, readLogs } from './logs.js';
 import { databaseQuery } from './query.js';
 import { redact } from './redact.js';
 import type { ProviderInfo } from './snapshot.js';
+
+const { version } = createRequire(import.meta.url)('../package.json') as { version: string };
 
 const NO_LOG =
   'No log found. Errors are recorded once the app runs with NestBoostLogger from ' +
@@ -74,7 +77,7 @@ export function serve(root: string): void {
   const inspect = createInspector(root);
 
   serveStdio(() => {
-    const server = new McpServer({ name: 'nest-boost', version: '0.0.0' });
+    const server = new McpServer({ name: 'nest-boost', version });
     const annotations = { readOnlyHint: true };
 
     server.registerTool(

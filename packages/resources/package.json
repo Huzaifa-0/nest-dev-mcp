@@ -2,11 +2,24 @@
   "name": "@nest-boost/resources",
   "version": "0.0.0",
   "description": "Guidelines and skills shipped with nest-boost",
+  "keywords": [
+    "nestjs",
+    "ai",
+    "agents",
+    "mcp",
+    "claude-code",
+    "cursor",
+    "codex",
+    "copilot"
+  ],
   "license": "MIT",
   "files": [
     "guidelines",
     "skills"
   ],
+  "publishConfig": {
+    "access": "public"
+  },
   "exports": {
     "./package.json": "./package.json"
   }

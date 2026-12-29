@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -21,6 +21,16 @@ function select(dependencies: Record<string, string>) {
   return { guidelines, skills, ids: { guidelines: ids(guidelines), skills: ids(skills) } };
 }
 
+/** Skills every NestJS project gets. */
+const always = [
+  'nestjs-debugging',
+  'nestjs-guards',
+  'nestjs-infer-conventions',
+  'nestjs-request-pipeline',
+  'nestjs-security',
+  'nestjs-upgrading',
+];
+
 const nest = (major: number) => ({
   '@nestjs/common': `^${major}.0.0`,
   '@nestjs/core': `^${major}.0.0`,
@@ -29,12 +39,7 @@ const nest = (major: number) => ({
 
 describe('each project gets only what matches its dependencies', () => {
   it.each([
-    [
-      'Nest 10 only',
-      nest(10),
-      ['nestjs/core'],
-      ['nestjs-debugging', 'nestjs-guards', 'nestjs-infer-conventions', 'nestjs-testing-jest'],
-    ],
+    ['Nest 10 only', nest(10), ['nestjs/core'], [...always, 'nestjs-testing-jest'].sort()],
     [
       'an older stack',
       {
@@ -54,39 +59,25 @@ describe('each project gets only what matches its dependencies', () => {
         'auth/jwt',
       ],
       [
+        ...always,
         'nestjs-config',
-        'nestjs-debugging',
-        'nestjs-guards',
-        'nestjs-infer-conventions',
         'nestjs-jwt-auth',
         'nestjs-prisma-6',
         'nestjs-testing-jest',
         'nestjs-validation',
-      ],
+      ].sort(),
     ],
     [
       'Nest 11 with TypeORM 0.3',
       { ...nest(11), '@nestjs/typeorm': '^11.0.0', typeorm: '^0.3.20' },
       ['nestjs/core', 'nestjs/v11', 'typeorm/core', 'typeorm/v0.3'],
-      [
-        'nestjs-debugging',
-        'nestjs-guards',
-        'nestjs-infer-conventions',
-        'nestjs-testing-jest',
-        'nestjs-typeorm',
-      ],
+      [...always, 'nestjs-testing-jest', 'nestjs-typeorm'].sort(),
     ],
     [
       'Nest 11 with Mongoose 8',
       { ...nest(11), '@nestjs/mongoose': '^11.0.0', mongoose: '^8.0.0' },
       ['nestjs/core', 'nestjs/v11', 'mongoose/core'],
-      [
-        'nestjs-debugging',
-        'nestjs-guards',
-        'nestjs-infer-conventions',
-        'nestjs-mongoose',
-        'nestjs-testing-jest',
-      ],
+      [...always, 'nestjs-mongoose', 'nestjs-testing-jest'].sort(),
     ],
     [
       'Nest 11 with Drizzle, queues and Swagger',
@@ -98,14 +89,43 @@ describe('each project gets only what matches its dependencies', () => {
       },
       ['nestjs/core', 'nestjs/v11', 'drizzle/core', 'bullmq/core', 'swagger/core'],
       [
+        ...always,
         'nestjs-bullmq',
-        'nestjs-debugging',
         'nestjs-drizzle',
-        'nestjs-guards',
-        'nestjs-infer-conventions',
         'nestjs-swagger',
         'nestjs-testing-jest',
-      ],
+      ].sort(),
+    ],
+    [
+      'Nest 11 with GraphQL, messages, sockets and jobs',
+      {
+        ...nest(11),
+        '@nestjs/cache-manager': '^3.0.0',
+        '@nestjs/event-emitter': '^3.0.0',
+        '@nestjs/graphql': '^13.0.0',
+        '@nestjs/microservices': '^11.0.0',
+        '@nestjs/schedule': '^6.0.0',
+        '@nestjs/terminus': '^11.0.0',
+        '@nestjs/websockets': '^11.0.0',
+      },
+      ['nestjs/core', 'nestjs/v11'],
+      [
+        ...always,
+        'nestjs-caching',
+        'nestjs-events',
+        'nestjs-graphql',
+        'nestjs-health-checks',
+        'nestjs-microservices',
+        'nestjs-scheduling',
+        'nestjs-testing-jest',
+        'nestjs-websockets',
+      ].sort(),
+    ],
+    [
+      'versions the caching and health skills do not cover',
+      { ...nest(10), '@nestjs/cache-manager': '^2.0.0', '@nestjs/terminus': '^10.0.0' },
+      ['nestjs/core'],
+      [...always, 'nestjs-testing-jest'].sort(),
     ],
     [
       'a current stack',
@@ -135,15 +155,7 @@ describe('each project gets only what matches its dependencies', () => {
         'auth/authentication',
         'auth/authorization',
       ],
-      [
-        'nestjs-config',
-        'nestjs-debugging',
-        'nestjs-guards',
-        'nestjs-infer-conventions',
-        'nestjs-mongoose',
-        'nestjs-prisma',
-        'nestjs-typeorm',
-      ],
+      [...always, 'nestjs-config', 'nestjs-mongoose', 'nestjs-prisma', 'nestjs-typeorm'].sort(),
     ],
     ['no NestJS', { express: '^5.0.0' }, [], []],
   ])('%s', (_name, dependencies, guidelines, skills) => {
@@ -161,11 +173,18 @@ describe('content rules', () => {
           '@nestjs/authentication',
           '@nestjs/authorization',
           '@nestjs/bullmq',
+          '@nestjs/cache-manager',
           '@nestjs/config',
+          '@nestjs/event-emitter',
+          '@nestjs/graphql',
           '@nestjs/jwt',
+          '@nestjs/microservices',
           '@nestjs/mongoose',
           '@nestjs/passport',
+          '@nestjs/schedule',
           '@nestjs/swagger',
+          '@nestjs/terminus',
+          '@nestjs/websockets',
           '@prisma/client',
           'class-validator',
           'drizzle-orm',
@@ -178,6 +197,7 @@ describe('content rules', () => {
   it('targets a package and version range in every file', () => {
     const { guidelines, skills } = all();
     expect(guidelines.length).toBeGreaterThan(15);
+    expect(skills).toHaveLength(readdirSync(join(resources, 'skills')).length);
     for (const { id, meta } of [...guidelines, ...skills]) {
       expect(meta.package, id).toBeTruthy();
       expect(meta.versionRange, id).toBeTruthy();

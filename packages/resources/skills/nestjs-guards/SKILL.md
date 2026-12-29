@@ -67,4 +67,5 @@ export class AuthModule {}
 
 - Reading only `context.getHandler()` ignores metadata set on the controller. For a security check, that leaves routes open.
 - Guards run before pipes, so `request.body` is not validated or transformed yet.
+- On NestJS 10 and 11, global guards do not run for WebSocket gateways. Add `@UseGuards()` to the gateway.
 - `switchToHttp()` is wrong for GraphQL, WebSockets and microservices. Check `context.getType()` when a guard serves more than HTTP.
